@@ -153,6 +153,8 @@ def _answer(conn, text: str) -> Answer:
         return Answer("empty", "No te escuché", "No entendí la petición. Pulsa el micrófono y habla claro, o escríbela.")
     if _has(q, "ayuda", "que puedes", "que sabes", "como funciona", "comandos"):
         return help_answer()
+    if NEW_CUSTOMER.search(q):
+        return _create_customer(conn, text)
 
     today = date.today()
     products = inventory.list_products(conn)
@@ -246,6 +248,65 @@ def _answer(conn, text: str) -> Answer:
                   "«ventas de hoy» o «qué vence este mes».", tips=EXAMPLES[:4])
 
 
+# ── Registro de clientes por voz ─────────────────────────────────────────
+NEW_CUSTOMER = re.compile(r"\b(crea|crear|registra|registrar|agrega|agregar|anade|anadir|nuevo|nueva|guarda|guardar)"
+                          r"\s+(un\s+|una\s+|el\s+|al\s+|a\s+la\s+)?(nuevo\s+|nueva\s+)?(cliente|paciente)\b")
+_FIELD = re.compile(r"\b(telefono|numero|celular|cel|correo|email|mail|con)\b")
+
+
+def parse_customer(text: str) -> dict:
+    """Extrae nombre, teléfono y correo de una frase dicha («crear cliente Ana López teléfono 7777 8888 correo
+    ana arroba gmail punto com»). El nombre conserva tildes y mayúsculas."""
+    raw = re.sub(r"\s+", " ", (text or "").strip())
+    norm = normalize(raw)
+    m = NEW_CUSTOMER.search(norm)
+    rest_norm = norm[m.end():] if m else norm
+    # Mismo recorte sobre el texto original (con tildes): se cuentan las palabras consumidas por el disparador.
+    consumed = len(norm[:m.end()].split()) if m else 0
+    rest_raw = " ".join(raw.split()[consumed:])
+    # Correo: acepta «ana@gmail.com» o dictado «ana arroba gmail punto com».
+    email = None
+    mail = re.search(r"([\w.+-]+@[\w-]+(?:\.[\w-]+)+)", rest_raw)
+    if mail:
+        email = mail.group(1).lower()
+    else:
+        spoken = re.search(r"([a-z0-9._-]+(?: [a-z0-9._-]+)*?) arroba ([a-z0-9-]+(?: punto [a-z0-9-]+)+)", rest_norm)
+        if spoken:
+            email = (spoken.group(1).split()[-1] + "@" + spoken.group(2).replace(" punto ", ".")).lower()
+    # Teléfono: todos los dígitos dichos (de 8 a 15), formateado 7777-8888 si tiene 8.
+    digits = "".join(re.findall(r"\d", re.sub(r"[\w.+-]+@[\w.-]+", "", rest_raw)))
+    phone = (f"{digits[:4]}-{digits[4:]}" if len(digits) == 8 else digits) if digits else None
+    # Nombre: palabras hasta la primera palabra clave de campo o el primer número.
+    name_words = []
+    for raw_w in rest_raw.split():
+        w = normalize(raw_w)
+        if _FIELD.fullmatch(w) or any(ch.isdigit() for ch in w) or "@" in raw_w or w == "y":
+            break
+        if w not in ("llamado", "llamada", "de", "nombre", "que", "se", "llama", "es") or name_words:
+            name_words.append(raw_w.strip(",.;:"))
+    name = " ".join(w if w[:1].isupper() else w.capitalize() for w in name_words).strip()
+    return {"name": name, "phone": phone, "email": email}
+
+
+def _create_customer(conn, text: str) -> Answer:
+    from app.exceptions import FarmaVozError
+
+    data = parse_customer(text)
+    if not data["name"]:
+        return Answer("create_customer", "Falta el nombre",
+                      "Para registrar un cliente di, por ejemplo: «crear cliente Ana López teléfono 7777 8888».")
+    try:
+        cid = customers.add_customer(conn, data["name"], data["phone"], data["email"])
+    except FarmaVozError as exc:
+        return Answer("create_customer", "No se pudo registrar", f"No registré al cliente: {exc}")
+    extra = ", ".join(x for x in (f"teléfono {data['phone']}" if data["phone"] else "",
+                                   f"correo {data['email']}" if data["email"] else "") if x)
+    table = pd.DataFrame([{"Cliente #": cid, "Nombre": data["name"], "Teléfono": data["phone"] or "—",
+                           "Correo": data["email"] or "—"}])
+    return Answer("create_customer", "Cliente registrado",
+                  f"Listo, registré a {data['name']}" + (f" con {extra}" if extra else "") + ".", table)
+
+
 EXAMPLES = [
     "¿Cuánto acetaminofén queda?",
     "¿Qué medicamentos vencen este mes?",
@@ -257,6 +318,7 @@ EXAMPLES = [
     "¿Cuándo vence el omeprazol?",
     "Medicamentos que requieren receta",
     "Mostrar proveedores",
+    "Crear cliente Ana López teléfono 7777 8888",
 ]
 
 

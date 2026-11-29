@@ -172,6 +172,24 @@ class DemoDataTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(self.ask(text).intent, intent)
 
+    def test_assistant_creates_customer_by_voice(self):
+        cases = {
+            "crear cliente Ana López teléfono 7777 8888": ("Ana López", "7777-8888", None),
+            "registra un nuevo cliente llamado josé pérez correo jose arroba gmail punto com": ("José Pérez", None, "jose@gmail.com"),
+            "agregar cliente María Ruiz con número 70123456 y correo maria@correo.sv": ("María Ruiz", "7012-3456", "maria@correo.sv"),
+        }
+        for text, (name, phone, email) in cases.items():
+            with self.subTest(text=text):
+                self.assertEqual(assistant.parse_customer(text), {"name": name, "phone": phone, "email": email})
+                a = self.ask(text)
+                self.assertEqual((a.intent, a.title), ("create_customer", "Cliente registrado"))
+        names = set(customers.list_customers(self.db)["name"])
+        self.assertTrue({"Ana López", "José Pérez", "María Ruiz"} <= names)
+
+    def test_assistant_customer_errors(self):
+        self.assertEqual(self.ask("crear cliente").title, "Falta el nombre")
+        self.assertEqual(self.ask("crear cliente Luis teléfono 12").title, "No se pudo registrar")
+
     def test_assistant_symptom_results_are_relevant(self):
         names = set(self.ask("algo para la fiebre").table["name"])
         self.assertIn("Acetaminofén 500 mg", names)
