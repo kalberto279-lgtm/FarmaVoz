@@ -1,0 +1,2 @@
+Coloque aquí sus canciones (.mp3, .m4a, .ogg o .wav) y aparecerán en el reproductor de la barra lateral.
+Estos archivos NO se suben a GitHub: la música tiene derechos de autor. Use solo archivos adquiridos legalmente.

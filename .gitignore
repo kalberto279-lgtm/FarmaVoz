@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+logs/
+reports/*.pdf
+music/*
+!music/LEEME.txt
+.env
+.idea/
+.vscode/
