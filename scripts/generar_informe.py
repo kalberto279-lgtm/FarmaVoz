@@ -109,6 +109,7 @@ def build():
     feats = [
         ("Inicio de sesión y roles", "Pantalla de acceso con animación de entrada. Usuarios administrador y cajero; las "
          "contraseñas se guardan cifradas (PBKDF2-SHA256 con sal). El cajero solo ve las secciones de atención."),
+        ("Micrófono permanente", "Se activa solo al iniciar sesión y escucha de forma continua (Web Speech API del navegador). Permite moverse por la app con comandos como «abrir inventario» o «ir a ventas» y enviar preguntas al asistente sin tocar nada. Ignora lo que escucha mientras la app lee una respuesta."),
         ("Asistente de voz", "Graba la voz con el micrófono, la convierte en texto (SpeechRecognition) e identifica la "
          "intención: existencias, precio, lotes y vencimientos de un medicamento, productos por vencer o vencidos, ventas "
          "de hoy, ayer, la semana o el mes, más vendidos, stock bajo, medicamentos por síntoma, con receta, clientes y "
@@ -143,8 +144,8 @@ def build():
         "Crear el entorno virtual: <font face='Courier'>python -m venv .venv</font> y activarlo "
         "(<font face='Courier'>.venv\\Scripts\\activate</font> en Windows).",
         "Instalar dependencias: <font face='Courier'>pip install -r requirements.txt</font>",
-        "Ejecutar: <font face='Courier'>streamlit run ui/streamlit_app.py</font> y abrir http://localhost:8501",
-        "Ingresar con admin / admin123 (administrador) o cajero / cajero123 (cajero)."])]
+        "Ejecutar: <font face='Courier'>streamlit run ui/streamlit_app.py</font> (o doble clic en Iniciar_FarmaVoz.bat) y abrir http://localhost:8501",
+        "Ingresar con lappland / texas (administrador) o cajero / cajero123 (cajero)."])]
 
     story += [Paragraph("6. Uso", H1), *bullets([
         "<b>Asistente de voz:</b> pulsar el micrófono, decir la petición (por ejemplo «¿cuánto acetaminofén queda?») y "

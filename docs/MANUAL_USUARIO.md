@@ -2,12 +2,12 @@
 
 **Iniciar la aplicación**
 
-Activa el entorno virtual y ejecuta `streamlit run ui/streamlit_app.py`. Se abre en el navegador. Verás una breve
+En Windows, doble clic en `Iniciar_FarmaVoz.bat` (no cierres la ventana negra mientras uses la app). También puedes activar el entorno virtual y ejecutar `streamlit run ui/streamlit_app.py`. Se abre en el navegador. Verás una breve
 animación de entrada y luego la pantalla de inicio de sesión.
 
 **Iniciar sesión**
 
-Escribe tu usuario y contraseña y pulsa **Entrar**. El administrador (admin / admin123) ve todas las secciones; el
+Escribe tu usuario y contraseña y pulsa **Entrar**. El administrador (lappland / texas) ve todas las secciones; el
 cajero (cajero / cajero123) ve Inicio, Asistente de voz, Inventario, Ventas y Clientes. Para salir, usa **Cerrar sesión** en
 la barra lateral.
 
@@ -26,6 +26,10 @@ la barra lateral.
 | Reportes | Elige el periodo → *Generar reporte PDF* → *Descargar*. |
 | Base de datos | Tablas, estructura y consultas SELECT de solo lectura. |
 | Usuarios | El administrador crea usuarios nuevos. |
+
+**Micrófono permanente**
+
+Al entrar, el botón de micrófono de la barra lateral se activa solo y se pone verde («Escuchando…»). Tócalo para pausarlo. La primera vez Chrome pide permiso: pulsa **Permitir** (o en el candado de la barra de direcciones → Micrófono → Permitir). Comandos: «abrir inventario», «ir a ventas», «llévame a los clientes», «muestra el pronóstico», «cerrar sesión». Cualquier otra pregunta se envía al asistente.
 
 **Frases que entiende el asistente**
 

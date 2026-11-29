@@ -26,6 +26,7 @@ Además administra todo lo que una farmacia necesita:
 |---|---|
 | Inicio de sesión | Usuarios con rol (administrador o cajero) y contraseñas cifradas con PBKDF2 |
 | Asistente de voz | Micrófono → texto → búsqueda inteligente: existencias, precios, lotes, vencimientos, ventas, síntomas, clientes y proveedores |
+| Micrófono permanente | Se activa solo al entrar: «abrir inventario», «ir a ventas» o cualquier pregunta, sin tocar nada |
 | Inventario | Catálogo de medicamentos, lotes con fecha de vencimiento, alertas de vencidos, por vencer y stock bajo |
 | Ventas | Punto de venta que despacha primero el lote que vence antes (FEFO) y exige número de receta cuando corresponde |
 | Clientes y proveedores | Registro con validación, historial de compras y laboratorios que abastecen |
@@ -72,11 +73,12 @@ Además administra todo lo que una farmacia necesita:
    ```bash
    streamlit run ui/streamlit_app.py
    ```
-6. Se abre en el navegador en `http://localhost:8501`. Ingresa con un usuario de demostración:
+6. Se abre en el navegador en `http://localhost:8501`. En Windows también puedes abrirla con doble clic en `Iniciar_FarmaVoz.bat`. Ingresa con uno de estos usuarios:
 
    | Usuario | Contraseña | Rol |
    |---|---|---|
-   | admin | admin123 | Administrador (todas las secciones) |
+   | lappland | texas | Administrador (todas las secciones) |
+   | admin | admin123 | Administrador de demostración |
    | cajero | cajero123 | Cajero (inicio, asistente, inventario, ventas y clientes) |
 
 La base de datos `data/farmavoz.db` ya viene con 36 medicamentos, 60 lotes, 10 clientes, 4 proveedores y 120 días de ventas.
@@ -84,8 +86,8 @@ Para regenerarla: `python scripts/seed_demo.py`.
 
 **Cómo usar el asistente de voz**
 
-1. Entra a **Asistente de voz** en el menú.
-2. Pulsa el micrófono, di tu petición y vuelve a pulsar para terminar. El navegador pedirá permiso para usar el micrófono la primera vez.
+1. Al iniciar sesión, el micrófono de la barra lateral se activa solo (la primera vez el navegador pide permiso: pulsa **Permitir**).
+2. Di un comando como «abrir inventario» o «ir a ventas», o una pregunta como «¿cuánto acetaminofén queda?». También puedes usar el micrófono de la sección **Asistente de voz**.
 3. FarmaVoz muestra y lee la respuesta. También puedes escribir la petición o tocar un ejemplo.
 
 El reconocimiento de voz necesita internet; la búsqueda funciona sin conexión. Funciona mejor en Chrome o Edge.
