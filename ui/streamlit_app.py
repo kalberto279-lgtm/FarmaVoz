@@ -17,7 +17,7 @@ from app.exceptions import FarmaVozError
 from app.logging_config import setup_logging
 from app.services import (analytics, assistant, auth, customers, explorer, forecast, inventory, reports, sales, seed,
                           speech)
-from ui import theme
+from ui import theme, voice
 from ui.theme import PALETTE, SEQUENTIAL
 
 st.set_page_config(page_title=config.APP_NAME, page_icon=":material/medication:", layout="wide",
@@ -116,7 +116,7 @@ def page_login(db):
     with right, st.form("login"):
         st.markdown('<div class="login-card"><h2>Iniciar sesión</h2><p>Ingresa con tu usuario de la farmacia.</p></div>',
                     unsafe_allow_html=True)
-        username = st.text_input("Usuario", placeholder="admin", autocomplete="username")
+        username = st.text_input("Usuario", placeholder="lappland", autocomplete="username")
         password = st.text_input("Contraseña", type="password", placeholder="••••••••", autocomplete="current-password")
         if st.form_submit_button("Entrar", type="primary", icon=":material/login:", width="stretch"):
             try:
@@ -125,7 +125,7 @@ def page_login(db):
                 st.rerun()
             except FarmaVozError as exc:
                 st.error(str(exc), icon=":material/lock:")
-        st.markdown('<div class="hint"><b>Usuarios de demostración</b><br>Administrador: admin / admin123<br>'
+        st.markdown('<div class="hint"><b>Usuarios</b><br>Administrador: lappland / texas<br>'
                     'Cajero: cajero / cajero123</div>', unsafe_allow_html=True)
 
 
@@ -185,7 +185,7 @@ def speak(answer_text: str, key: str):
     st.iframe(f"""<style>body{{margin:0;font-family:system-ui}}button{{border:1px solid #99F6E4;background:#F0FDFA;color:#0F766E;
 font-weight:700;border-radius:12px;padding:8px 14px;cursor:pointer}}</style>
 <button id="b">Escuchar respuesta</button><script>
-const t=`{safe}`;function say(){{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=1.02;speechSynthesis.speak(u);}}
+const t=`{safe}`;const mute=v=>{{try{{parent.__fvSpeaking=v}}catch(e){{}}}};function say(){{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=1.02;u.onstart=()=>mute(true);u.onend=u.onerror=()=>setTimeout(()=>mute(false),400);speechSynthesis.speak(u);}}
 b.onclick=say; try{{say();}}catch(e){{}} // {key}
 </script>""", height=46)
 
@@ -211,6 +211,8 @@ def page_assistant(db):
                         st.warning(str(exc), icon=":material/mic_off:")
         if os.getenv("FARMAVOZ_AUTOLOGIN") and (demo_q := st.query_params.get("q")) and not st.session_state.get("chat"):
             handle_query(db, demo_q, "voz")  # solo para capturas automáticas
+        if pending := st.session_state.pop("pending_voice", None):
+            handle_query(db, pending, "voz")
         typed = st.chat_input("…o escribe tu petición: «¿cuánto acetaminofén queda?»")
         if typed:
             handle_query(db, typed, "texto")
@@ -610,6 +612,48 @@ def page_users(db):
             run_safely(lambda: auth.create_user(db, username, full_name, password, role), f"Usuario «{username}» creado")
 
 
+# ───────────────────────────── Comandos de voz ─────────────────────────────
+NAV_VERBS = ("abre", "abrir", "ir a", "ve a", "vamos a", "llevame", "muestra", "mostrar", "entra", "entrar", "pasa a",
+             "cambia a", "seccion", "pantalla", "menu")
+NAV_ALIASES = {"inicio": "Inicio", "principal": "Inicio", "asistente": "Asistente de voz", "inventario": "Inventario",
+               "bodega": "Inventario", "medicamentos": "Inventario", "ventas": "Ventas", "venta": "Ventas",
+               "caja": "Ventas", "clientes": "Clientes", "proveedores": "Proveedores", "panel": "Panel",
+               "graficas": "Panel", "pronostico": "Pronóstico", "reportes": "Reportes", "reporte": "Reportes",
+               "base de datos": "Base de datos", "usuarios": "Usuarios"}
+
+
+def voice_target(text: str) -> str | None:
+    """Sección a la que se pide ir («abrir inventario», «ir a ventas»), o None si es una consulta."""
+    q = assistant.normalize(text)
+    words = q.split()
+    for alias, title in NAV_ALIASES.items():
+        said_alone = q == alias or q in (f"el {alias}", f"la {alias}", f"las {alias}", f"los {alias}")
+        if alias in q and (said_alone or any(v in q for v in NAV_VERBS)) and len(words) <= 6:
+            return title
+    return None
+
+
+def on_voice() -> None:
+    """Se ejecuta antes del script cuando el micrófono reconoce una frase."""
+    text = voice.heard_text()
+    if not text or not user():
+        return
+    q = assistant.normalize(text)
+    if "cerrar sesion" in q or q in ("salir", "cerrar"):
+        for k in ("user", "cart", "chat", "nav"):
+            st.session_state.pop(k, None)
+        return
+    target = voice_target(text)
+    if target and target in allowed_pages():
+        st.session_state.nav = next(label for label in PAGES if title_of(label) == target)
+        st.session_state.flash = f"Abriendo {target}"
+    elif target:
+        st.session_state.flash = f"Tu usuario no tiene acceso a {target}"
+    elif len(q.split()) >= 2:                      # frases sueltas de una palabra se ignoran (ruido)
+        st.session_state.pending_voice = text
+        st.session_state.nav = next(label for label in PAGES if title_of(label) == "Asistente de voz")
+
+
 # ───────────────────────────── Navegación ─────────────────────────────
 PAGES = {
     ":material/home: Inicio": page_home,
@@ -673,6 +717,9 @@ if not user():
     st.stop()
 
 theme.brand(config.APP_NAME, config.TAGLINE)
+with st.sidebar:
+    voice.voice_mic(lang=config.SPEECH_LANGUAGE, auto=True, on_heard=on_voice)
+    st.caption("Di «abrir inventario», «ir a ventas» o pregunta lo que necesites.")
 st.sidebar.markdown('<div class="navlabel">Menú</div>', unsafe_allow_html=True)
 labels = [label for label in PAGES if title_of(label) in allowed_pages()]
 if (wanted := st.query_params.get("p")) and os.getenv("FARMAVOZ_AUTOLOGIN"):
