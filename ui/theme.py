@@ -18,12 +18,12 @@ import streamlit as st
 ASSETS = Path(__file__).resolve().parent / "assets"
 
 # Paleta de gráficas: orden fijo validado (CVD ΔE ≥ 8 entre pares adyacentes). No reordenar.
-PALETTE = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
-SEQUENTIAL = ["#f4f8fe", "#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]
-INK, INK_2, GRID = "#191919", "#666666", "#e7e7e7"
+PALETTE = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"]
+SEQUENTIAL = ["#0b1424", "#0f2a52", "#14407e", "#1757ac", "#2370cd", "#338ced", "#6aabf1", "#b6d5f8"]
+INK, INK_2, GRID = "#EAF2FF", "#9c9c9c", "#1c2740"
 
 # Colores de marca (decoración de la interfaz, no de datos).
-ACCENTS = ["#0D9488", "#0891B2", "#2563EB", "#22C55E", "#F59E0B", "#EC4899"]
+ACCENTS = ["#2276E9", "#4C9BFF", "#1456DC", "#7FB8FF", "#9CC7FF", "#E8F4FF"]
 
 CSS = """<style>
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
@@ -326,6 +326,96 @@ html, body, .stApp, .stApp p, .stApp label, .stApp input, .stApp textarea, .stAp
 .tipline { font-size:.86rem; color:var(--ink-2); margin:4px 0; }
 .dbfile { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:.82rem; padding:10px 14px; border-radius:12px;
   background:#0B1020; color:#A5F3FC; overflow-x:auto; white-space:nowrap; }
+
+/* ══ Paleta «neón» (paleta de colores.jpg): negro, azul marino, azul eléctrico y blanco brillante ══ */
+:root {
+  --ink:#EAF2FF; --ink-2:#8FA6C6; --line:rgba(76,155,255,.16);
+  --glass:rgba(8,16,34,.72); --glass-strong:rgba(8,18,38,.90);
+  --violet:#4C9BFF; --neon:#2276E9; --neon-2:#4C9BFF; --glow:0 0 24px rgba(34,118,233,.55);
+  --brand:linear-gradient(120deg,#1456DC 0%,#2276E9 55%,#7FB8FF 100%);
+}
+.stApp { background:#020409; }
+.stApp::before {
+  background:
+    radial-gradient(38% 42% at 15% 20%, rgba(20,86,220,.42), transparent 70%),
+    radial-gradient(34% 40% at 85% 15%, rgba(0,24,72,.80), transparent 70%),
+    radial-gradient(40% 45% at 75% 85%, rgba(34,118,233,.30), transparent 70%);
+  opacity:.75;
+}
+.stApp::after {
+  background:
+    radial-gradient(30% 35% at 30% 80%, rgba(24,48,72,.70), transparent 70%),
+    radial-gradient(26% 30% at 55% 40%, rgba(216,240,240,.06), transparent 70%),
+    radial-gradient(28% 30% at 95% 55%, rgba(20,81,216,.30), transparent 70%);
+  opacity:.75;
+}
+[data-testid="stSidebar"] { background:linear-gradient(170deg,#000 0%,#040A18 60%,#08152E 100%);
+  border-right:1px solid rgba(76,155,255,.18); }
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {
+  background:linear-gradient(120deg,rgba(20,86,220,.95),rgba(34,118,233,.95)); box-shadow:var(--glow); }
+.brand .logo { background:#000; box-shadow:0 0 18px rgba(34,118,233,.6); border:1px solid rgba(76,155,255,.35); }
+.brand .logo img { object-fit:contain !important; }
+.brand .name { background:linear-gradient(90deg,#fff,#9CC7FF,#4C9BFF,#fff); background-size:300% 100%;
+  -webkit-background-clip:text; background-clip:text; color:transparent; }
+
+/* Héroe negro con el video a la derecha */
+.hero { background:#000; animation:fadeUp .9s var(--ease) both; border:1px solid rgba(76,155,255,.22);
+  box-shadow:0 0 0 1px rgba(34,118,233,.08), 0 30px 70px -25px rgba(20,86,220,.6); }
+.hero::after { opacity:.10; }
+.hero h1 .grad { background:linear-gradient(90deg,#FFFFFF,#9CC7FF,#2276E9,#FFFFFF); background-size:300% 100%;
+  -webkit-background-clip:text; background-clip:text; color:transparent; }
+.hero .badge { background:rgba(34,118,233,.14); border-color:rgba(76,155,255,.35); }
+.hero .chip { background:rgba(34,118,233,.10); border-color:rgba(76,155,255,.30); }
+.hero-video { position:absolute; right:0; top:0; height:100%; width:58%; object-fit:cover; z-index:0; opacity:.95;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 38%); mask-image:linear-gradient(90deg,transparent 0%,#000 38%); }
+.hero.has-video h1, .hero.has-video p, .hero.has-video .badge, .hero.has-video .chips { max-width:56%; }
+.hero.has-video h1 { text-shadow:0 0 30px rgba(34,118,233,.45); }
+@media (max-width: 900px) { .hero-video { width:100%; opacity:.35; -webkit-mask-image:none; mask-image:none; }
+  .hero.has-video h1, .hero.has-video p, .hero.has-video .badge, .hero.has-video .chips { max-width:100%; } }
+
+/* Tarjetas, tablas y paneles oscuros con borde neón */
+.card, .kpi, [class*="st-key-glass"], [data-testid="stMetric"], [data-testid="stForm"], [data-testid="stExpander"] details {
+  border:1px solid rgba(76,155,255,.18); box-shadow:0 14px 34px -18px rgba(0,0,0,.9); }
+.card:hover, .kpi:hover { box-shadow:0 0 0 1px rgba(76,155,255,.35), 0 20px 40px -16px rgba(20,86,220,.55); }
+.kpi::after { opacity:.16; }
+.ticker { border-color:rgba(76,155,255,.18); }
+.ticker .item .up { color:#4ADE80; } .ticker .item .warn { color:#FBBF24; }
+.sec .bar, .sec .eyebrow { box-shadow:var(--glow); }
+.stButton > button, .stDownloadButton > button, .stFormSubmitButton > button {
+  background:rgba(255,255,255,.04); color:var(--ink); border-color:rgba(76,155,255,.25); }
+.stButton > button:hover, .stDownloadButton > button:hover, .stFormSubmitButton > button:hover {
+  color:#fff; border-color:#4C9BFF; box-shadow:var(--glow); }
+.stButton > button[kind="primary"], .stFormSubmitButton > button[kind="primaryFormSubmit"], .stDownloadButton > button[kind="primary"] {
+  box-shadow:0 0 22px -4px rgba(34,118,233,.8); }
+[data-baseweb="tab-list"] { border-color:rgba(76,155,255,.18); }
+.receipt { background:#07112A; border-color:rgba(76,155,255,.25); }
+.receipt::after { background:radial-gradient(circle at 8px 0,transparent 8px,#07112A 8.5px) repeat-x; background-size:16px 12px; }
+.receipt .row { border-bottom-color:rgba(143,166,198,.25); }
+.empty { background:rgba(8,18,38,.6); border-color:rgba(76,155,255,.30); }
+.feed .sale .ic { background:linear-gradient(135deg,#1456DC,#4C9BFF); color:#4C9BFF; }
+.feed .low .ic { background:linear-gradient(135deg,#B45309,#FBBF24); color:#FBBF24; }
+.feed .order .ic { background:linear-gradient(135deg,#0A1A3A,#2276E9); color:#2276E9; }
+.bubble.me { background:rgba(12,22,44,.92); }
+.bubble.bot { background:linear-gradient(135deg,rgba(20,86,220,.22),rgba(0,24,72,.35)); border-color:rgba(76,155,255,.35); }
+.bubble.bot small { color:#7FB8FF; }
+.hint { background:rgba(34,118,233,.10); border-color:rgba(76,155,255,.35); }
+.pill.crit { background:rgba(220,60,61,.18); color:#FCA5A5; } .pill.warn { background:rgba(251,191,36,.15); color:#FCD34D; }
+.pill.ok { background:rgba(74,222,128,.15); color:#86EFAC; }
+
+/* Inicio de sesión, intro y micrófono */
+.splash { background:radial-gradient(circle at 50% 45%,#0A1E4A 0%,#000 70%); }
+.splash .lg { background:#000; box-shadow:0 0 70px rgba(34,118,233,.8); border:1px solid rgba(76,155,255,.5); }
+.splash .lg img { object-fit:contain; } .splash .st { color:#9CC7FF; }
+.login-art { background:linear-gradient(140deg,#000 0%,#030B1F 55%,#0A1E4A 100%); border:1px solid rgba(76,155,255,.25);
+  box-shadow:0 30px 70px -25px rgba(20,86,220,.6); }
+.login-art .logo { background:#000; border-color:rgba(76,155,255,.45); box-shadow:var(--glow); }
+.login-art .logo img { object-fit:contain; }
+.login-art .cross { color:rgba(76,155,255,.16); }
+.login-art .feat span { background:rgba(34,118,233,.18); }
+.voice-hero .mic { box-shadow:0 0 40px rgba(34,118,233,.7); }
+.waves i { background:linear-gradient(#7FB8FF,#1456DC); }
+[data-testid="stAudioInput"] { border-color:rgba(76,155,255,.45); box-shadow:var(--glow); }
+@keyframes micPulse { 0%{box-shadow:0 0 0 0 rgba(34,118,233,.6)} 70%{box-shadow:0 0 0 26px rgba(34,118,233,0)} 100%{box-shadow:0 0 0 0 rgba(34,118,233,0)} }
 </style>"""
 
 # Iconos SVG en línea (trazo), para no depender de emojis.
@@ -355,12 +445,12 @@ def icon(name: str, color: str = "currentColor") -> str:
 def inject() -> None:
     """Aplica el CSS global y registra la plantilla de Plotly de la marca."""
     st.markdown(CSS, unsafe_allow_html=True)
-    axis = dict(gridcolor=GRID, linecolor="#c2c2c2", zeroline=False, tickfont=dict(color=INK_2, size=12),
+    axis = dict(gridcolor=GRID, linecolor="#474747", zeroline=False, tickfont=dict(color=INK_2, size=12),
                 title=dict(font=dict(color=INK_2, size=12)))
     pio.templates["pymepulse"] = go.layout.Template(layout=dict(
         font=dict(family="Plus Jakarta Sans, system-ui, sans-serif", color=INK, size=13), colorway=PALETTE,
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", hovermode="closest",
-        hoverlabel=dict(bgcolor="#fff", bordercolor="#E2E8F0", font=dict(color=INK, size=13)),
+        hoverlabel=dict(bgcolor="#0A1428", bordercolor="#2276E9", font=dict(color=INK, size=13)),
         margin=dict(l=8, r=8, t=16, b=8), xaxis=dict(axis, showgrid=False), yaxis=axis,
         legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0, font=dict(color=INK_2)),
         bargap=0.28, transition=dict(duration=500, easing="cubic-in-out")))
@@ -391,19 +481,31 @@ def _hero_image() -> str | None:
     return None
 
 
-def hero(title_html: str, subtitle: str, badge: str = "", chips=()) -> None:
-    """`title_html` admite <span class="grad">…</span> para el texto con degradado."""
+HERO_VIDEO = Path(__file__).resolve().parent / "static" / "hero.mp4"
+
+
+def hero(title_html: str, subtitle: str = "", badge: str = "", chips=()) -> None:
+    """`title_html` admite <span class="grad">…</span> para el texto con degradado.
+
+    Si existe ui/static/hero.mp4 se reproduce de fondo (silenciado, en bucle). Streamlit lo sirve en
+    app/static/hero.mp4 gracias a `server.enableStaticServing` en .streamlit/config.toml.
+    """
     img = _hero_image()
-    style = f"background-image:linear-gradient(120deg,rgba(11,16,32,.9),rgba(4,47,46,.55)),url({img});" if img else ""
+    style = f"background-image:linear-gradient(120deg,rgba(0,0,0,.9),rgba(0,24,72,.55)),url({img});" if img else ""
     badge_html = f'<div class="badge"><span class="dot"></span>{_esc(badge)}</div>' if badge else ""
     chips_html = "".join(f'<span class="chip">{_esc(c)}</span>' for c in chips)
+    if HERO_VIDEO.exists():
+        background, classes = ('<video class="hero-video" src="app/static/hero.mp4" autoplay muted loop playsinline '
+                               'disablepictureinpicture aria-hidden="true"></video>'), "hero has-video"
+    else:
+        background = '<div class="orb a"></div><div class="orb b"></div><div class="orb c"></div>'
+        classes = "hero img" if img else "hero"
     st.markdown(
-        f'<div class="hero{" img" if img else ""}" style="{style}">'
-        '<div class="orb a"></div><div class="orb b"></div><div class="orb c"></div>'
+        f'<div class="{classes}" style="{style}">{background}'
         + "".join(f'<span class="star" style="left:{x}%;top:{y}%;animation-delay:{d}s"></span>'
                   for x, y, d in ((12, 18, 0), (28, 78, 1.2), (47, 12, .6), (63, 70, 2), (82, 40, 1.6), (91, 82, .3), (55, 45, 2.4)))
-        + f'{badge_html}<h1>{title_html}</h1><p>{_esc(subtitle)}</p>'
-        f'{f"<div class=chips>{chips_html}</div>" if chips else ""}</div>',
+        + f'{badge_html}<h1>{title_html}</h1>' + (f'<p>{_esc(subtitle)}</p>' if subtitle else "")
+        + f'{f"<div class=chips>{chips_html}</div>" if chips else ""}</div>',
         unsafe_allow_html=True)
 
 
@@ -458,7 +560,7 @@ body{margin:0;background:transparent;font-family:'Segoe UI',system-ui,sans-serif
 button{width:100%;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;cursor:pointer;
  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#E2E8F0;font-weight:600;font-size:13px;transition:.25s}
 button:hover{background:rgba(255,255,255,.15);transform:translateY(-1px)}
-button.on{background:linear-gradient(120deg,#0F766E,#0891B2);border-color:transparent;color:#fff}
+button.on{background:linear-gradient(120deg,#1456DC,#2276E9);border-color:transparent;color:#fff}
 .eq{display:flex;gap:2px;align-items:flex-end;height:14px}.eq i{width:3px;height:4px;background:currentColor;border-radius:2px}
 .on .eq i{animation:eq .9s ease-in-out infinite}.on .eq i:nth-child(2){animation-delay:.2s}.on .eq i:nth-child(3){animation-delay:.4s}
 .on .eq i:nth-child(4){animation-delay:.1s}@keyframes eq{0%,100%{height:4px}50%{height:14px}}

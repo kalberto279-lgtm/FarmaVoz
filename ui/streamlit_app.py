@@ -132,9 +132,8 @@ def page_login(db):
 # ───────────────────────────── Inicio ─────────────────────────────
 def page_home(db):
     u = user()
-    theme.hero(f'Hola, {u["full_name"].split()[0]}. <span class="grad">Pregunta y listo.</span>',
-               "Pulsa el micrófono, di lo que necesitas y FarmaVoz lo busca al instante en todo el inventario, "
-               "las ventas y los clientes.", badge=f"{config.BUSINESS_NAME} · {config.APP_NAME}",
+    theme.hero('Revisa tus datos <span class="grad">sin la necesidad de escribir</span>',
+               badge=f"{config.BUSINESS_NAME} · {config.APP_NAME}",
                chips=("Asistente de voz", "Lotes y vencimientos", "Control de recetas", "Pronóstico ML"))
     today = date.today()
     k_today, k30 = analytics.kpis(db, today, today), analytics.kpis(db, today - timedelta(days=29), today)
@@ -459,7 +458,7 @@ def page_dashboard(db):
         fig = go.Figure()
         fig.add_trace(go.Scatter(x=daily["date"], y=daily["revenue"], name="Ingreso diario", mode="lines",
                                  line=dict(color=PALETTE[0], width=2, shape="spline", smoothing=0.6), fill="tozeroy",
-                                 fillcolor="rgba(37,125,224,.10)", hovertemplate="%{x|%a %d/%m}<br><b>$%{y:,.2f}</b><extra></extra>"))
+                                 fillcolor="rgba(51,140,237,.14)", hovertemplate="%{x|%a %d/%m}<br><b>$%{y:,.2f}</b><extra></extra>"))
         if len(daily) >= 7:
             fig.add_trace(go.Scatter(x=daily["date"], y=daily["ma7"], name="Promedio 7 días", mode="lines",
                                      line=dict(color=PALETTE[1], width=2), hovertemplate="Promedio: $%{y:,.2f}<extra></extra>"))
@@ -482,8 +481,8 @@ def page_dashboard(db):
             cat = pd.concat([cat.iloc[:7], pd.DataFrame([{"category": "Otras", "revenue": other}])], ignore_index=True)
         colors = PALETTE[:len(cat) - 1] + ["#9CA3AF"] if len(cat) == 8 else PALETTE[:len(cat)]
         fig = go.Figure(go.Pie(labels=cat["category"], values=cat["revenue"], hole=0.62, sort=False,
-                               marker=dict(colors=colors, line=dict(color="#fff", width=2)), textinfo="percent",
-                               textfont=dict(size=12, color=["#0b0b0b" if c == "#f2a600" else "#fff" for c in colors]),
+                               marker=dict(colors=colors, line=dict(color="#020409", width=2)), textinfo="percent",
+                               textfont=dict(size=12, color="#fff"),
                                hovertemplate="<b>%{label}</b><br>$%{value:,.2f} · %{percent}<extra></extra>"))
         fig.update_layout(legend=dict(orientation="v", x=1, y=0.5))
         show_chart(fig, "cat")
@@ -719,7 +718,7 @@ if not user():
 theme.brand(config.APP_NAME, config.TAGLINE)
 with st.sidebar:
     voice.voice_mic(lang=config.SPEECH_LANGUAGE, auto=True, on_heard=on_voice)
-    st.caption("Di «abrir inventario», «ir a ventas» o pregunta lo que necesites.")
+    st.caption("Di «abrir inventario», «ir a ventas», «crear cliente Ana López teléfono 7777 8888» o pregunta lo que necesites.")
 st.sidebar.markdown('<div class="navlabel">Menú</div>', unsafe_allow_html=True)
 labels = [label for label in PAGES if title_of(label) in allowed_pages()]
 if (wanted := st.query_params.get("p")) and os.getenv("FARMAVOZ_AUTOLOGIN"):

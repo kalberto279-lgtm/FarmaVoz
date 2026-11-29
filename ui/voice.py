@@ -25,7 +25,7 @@ _CSS = """
   cursor: pointer; font-weight: 700; font-size: 13px; color: #E2E8F0; background: rgba(255,255,255,.08);
   border: 1px solid rgba(255,255,255,.16); transition: background .25s, transform .25s; }
 .fv-mic button:hover { transform: translateY(-1px); background: rgba(255,255,255,.15); }
-.fv-mic button.on { background: linear-gradient(120deg,#0F766E,#0891B2); border-color: transparent; color: #fff; }
+.fv-mic button.on { background: linear-gradient(120deg,#1456DC,#2276E9); border-color: transparent; color: #fff; }
 .fv-mic .dot { width: 10px; height: 10px; border-radius: 50%; background: #94A3B8; flex: none; }
 .fv-mic button.on .dot { background: #34D399; animation: fvpulse 1.6s infinite; }
 .fv-mic .live { min-height: 16px; margin-top: 6px; font-size: 12px; color: #99F6E4; font-style: italic; }

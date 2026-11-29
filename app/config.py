@@ -11,7 +11,7 @@ ASSETS_DIR = BASE_DIR / "ui" / "assets"
 
 APP_NAME = "FarmaVoz"
 TAGLINE = "Tu farmacia responde a tu voz"
-BUSINESS_NAME = os.getenv("FARMAVOZ_BUSINESS", "Farmacia San Miguel")
+BUSINESS_NAME = os.getenv("FARMAVOZ_BUSINESS", "Penguin Logistics")
 CURRENCY = "$"
 REPO_URL = "https://github.com/kalberto279-lgtm/FarmaVoz"
 
