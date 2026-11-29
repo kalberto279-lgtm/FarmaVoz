@@ -41,6 +41,7 @@ Al entrar, el botón de micrófono de la barra lateral se activa solo y se pone 
 - Ranking: «Los más vendidos de la semana»
 - Reabastecer: «¿Qué productos están por agotarse?»
 - Síntomas: «Algo para la fiebre», «tengo dolor de cabeza», «algo para la tos»
+- Registrar clientes: «crear cliente Ana López teléfono 7777 8888», «registra un nuevo cliente llamado José Pérez correo jose arroba gmail punto com»
 - Otros: «medicamentos que requieren receta», «mostrar proveedores», «clientes», «ayuda»
 
 Las respuestas por síntoma solo muestran lo que hay en el inventario; no sustituyen la consulta con un médico o farmacéutico.

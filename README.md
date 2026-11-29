@@ -29,7 +29,7 @@ Además administra todo lo que una farmacia necesita:
 | Micrófono permanente | Se activa solo al entrar: «abrir inventario», «ir a ventas» o cualquier pregunta, sin tocar nada |
 | Inventario | Catálogo de medicamentos, lotes con fecha de vencimiento, alertas de vencidos, por vencer y stock bajo |
 | Ventas | Punto de venta que despacha primero el lote que vence antes (FEFO) y exige número de receta cuando corresponde |
-| Clientes y proveedores | Registro con validación, historial de compras y laboratorios que abastecen |
+| Clientes y proveedores | Registro con validación (también por voz: «crear cliente Ana López teléfono 7777 8888»), historial de compras y laboratorios que abastecen |
 | Panel | Ingresos, utilidad, medicamentos estrella, categorías y horas pico |
 | Pronóstico | Machine learning (regresión Ridge) que predice la demanda y sugiere la orden de compra |
 | Reportes | PDF de gestión generado automáticamente |

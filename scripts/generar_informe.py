@@ -113,7 +113,7 @@ def build():
         ("Asistente de voz", "Graba la voz con el micrófono, la convierte en texto (SpeechRecognition) e identifica la "
          "intención: existencias, precio, lotes y vencimientos de un medicamento, productos por vencer o vencidos, ventas "
          "de hoy, ayer, la semana o el mes, más vendidos, stock bajo, medicamentos por síntoma, con receta, clientes y "
-         "proveedores. Reconoce nombres mal pronunciados o mal escritos, responde en pantalla y en voz alta, y guarda "
+         "proveedores; además registra clientes nuevos dictando nombre, teléfono y correo. Reconoce nombres mal pronunciados o mal escritos, responde en pantalla y en voz alta, y guarda "
          "cada consulta en la base de datos."),
         ("Inventario por lotes", "Catálogo de 36 medicamentos con principio activo, presentación, indicación y "
          "proveedor. Las existencias se calculan sumando lotes no vencidos. Alertas de lotes por vencer (60 días), "
@@ -159,7 +159,7 @@ def build():
 
     story += [PageBreak(), Paragraph("Anexos: capturas de pantalla", H1)]
     shots = [("00_intro", "Animación de entrada"), ("01_login", "Inicio de sesión"), ("02_inicio", "Inicio con indicadores y alertas"),
-             ("03_asistente", "Asistente de voz respondiendo «algo para la fiebre»"), ("04_inventario", "Inventario de medicamentos"),
+             ("03_asistente", "Asistente de voz registrando un cliente dictado"), ("04_inventario", "Inventario de medicamentos"),
              ("05_ventas", "Punto de venta"), ("06_clientes", "Clientes"), ("07_panel", "Panel de ventas"),
              ("08_pronostico", "Pronóstico de demanda"), ("09_base_datos", "Explorador de la base de datos")]
     for n, (name, caption) in enumerate(shots, 1):
