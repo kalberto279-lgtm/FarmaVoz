@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 OUT = DOCS / "Informe_FarmaVoz.pdf"
 
-INTEGRANTES = [("Kevin Alberto Portillo Chávez", "Pendiente"), ("Fernando Vladimir Obispo Gómez", "Pendiente")]
+INTEGRANTES = [("Kevin Alberto Portillo Chávez", "SMSS023125"), ("Fernando Vladimir Obispo Gómez", "Pendiente")]
 DOCENTE = "Wilian Montes"
 GRUPO = "A2"
 FECHA = date(2026, 11, 29).strftime("%d/%m/%Y")
