@@ -1,0 +1,118 @@
+<p align="center"><img src="docs/logo.svg" alt="Logo de FarmaVoz" width="120"></p>
+
+<h1 align="center">FarmaVoz</h1>
+<p align="center"><b>Sistema de gestión para farmacias con asistente de voz</b><br>
+Proyecto final · Programación Computacional III · Universidad Gerardo Barrios · Grupo A2</p>
+
+**Integrantes**
+
+| Nombre | Carnet | Rol |
+|---|---|---|
+| Kevin Alberto Portillo Chávez | _pendiente_ | Coordinador · arquitectura, base de datos, asistente de voz |
+| Fernando Vladimir Obispo Gómez | _pendiente_ | Interfaz, pruebas y documentación |
+
+Docente: Wilian Montes
+
+**Descripción**
+
+En muchas farmacias y empresas el personal pierde tiempo escribiendo y buscando a mano lo que necesita: cuánto queda de un
+medicamento, qué lotes están por vencer o cuánto se vendió hoy. **FarmaVoz** resuelve eso con un asistente de voz: la
+persona pulsa el micrófono, dice lo que necesita («¿cuánto acetaminofén queda?», «¿qué vence este mes?», «algo para la
+fiebre») y la aplicación busca al instante en el inventario, las ventas y los clientes, y responde en pantalla y en voz alta.
+
+Además administra todo lo que una farmacia necesita:
+
+| Módulo | Qué hace |
+|---|---|
+| Inicio de sesión | Usuarios con rol (administrador o cajero) y contraseñas cifradas con PBKDF2 |
+| Asistente de voz | Micrófono → texto → búsqueda inteligente: existencias, precios, lotes, vencimientos, ventas, síntomas, clientes y proveedores |
+| Inventario | Catálogo de medicamentos, lotes con fecha de vencimiento, alertas de vencidos, por vencer y stock bajo |
+| Ventas | Punto de venta que despacha primero el lote que vence antes (FEFO) y exige número de receta cuando corresponde |
+| Clientes y proveedores | Registro con validación, historial de compras y laboratorios que abastecen |
+| Panel | Ingresos, utilidad, medicamentos estrella, categorías y horas pico |
+| Pronóstico | Machine learning (regresión Ridge) que predice la demanda y sugiere la orden de compra |
+| Reportes | PDF de gestión generado automáticamente |
+| Base de datos | Explorador de la base SQLite con consultas de solo lectura |
+
+**Librerías y versiones**
+
+| Librería | Versión | Para qué se usa |
+|---|---|---|
+| Python | 3.12 o superior | Lenguaje principal |
+| streamlit | 1.67.0 | Interfaz web, micrófono (`st.audio_input`) y navegación |
+| pandas | 3.1.1 | Consultas y análisis de datos |
+| numpy | 2.5.5 | Cálculo numérico y datos de demostración |
+| scikit-learn | 1.9.1 | Modelo de pronóstico de demanda |
+| plotly | 7.2.0 | Gráficas interactivas |
+| reportlab | 5.1.2 | Generación de reportes PDF |
+| SpeechRecognition | 3.18.0 | Conversión de voz a texto |
+| audioop-lts | 0.2.2 | Soporte de audio para Python 3.13+ |
+| segno | 1.6.6 | Códigos QR |
+| sqlite3 | incluida en Python | Base de datos |
+
+**Instalación**
+
+1. Instala [Python 3.12 o superior](https://www.python.org/downloads/) y [Git](https://git-scm.com/downloads).
+2. Clona el repositorio y entra a la carpeta:
+   ```bash
+   git clone https://github.com/kalberto279-lgtm/FarmaVoz.git
+   cd FarmaVoz
+   ```
+3. Crea y activa el entorno virtual:
+   ```bash
+   python -m venv .venv
+   .venv\Scripts\activate          # Windows
+   source .venv/bin/activate       # macOS / Linux
+   ```
+4. Instala las dependencias:
+   ```bash
+   pip install -r requirements.txt
+   ```
+5. Ejecuta la aplicación:
+   ```bash
+   streamlit run ui/streamlit_app.py
+   ```
+6. Se abre en el navegador en `http://localhost:8501`. Ingresa con un usuario de demostración:
+
+   | Usuario | Contraseña | Rol |
+   |---|---|---|
+   | admin | admin123 | Administrador (todas las secciones) |
+   | cajero | cajero123 | Cajero (inicio, asistente, inventario, ventas y clientes) |
+
+La base de datos `data/farmavoz.db` ya viene con 36 medicamentos, 60 lotes, 10 clientes, 4 proveedores y 120 días de ventas.
+Para regenerarla: `python scripts/seed_demo.py`.
+
+**Cómo usar el asistente de voz**
+
+1. Entra a **Asistente de voz** en el menú.
+2. Pulsa el micrófono, di tu petición y vuelve a pulsar para terminar. El navegador pedirá permiso para usar el micrófono la primera vez.
+3. FarmaVoz muestra y lee la respuesta. También puedes escribir la petición o tocar un ejemplo.
+
+El reconocimiento de voz necesita internet; la búsqueda funciona sin conexión. Funciona mejor en Chrome o Edge.
+
+**Pruebas**
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+24 pruebas automáticas cubren validaciones, inicio de sesión, lotes y vencimientos, despacho FEFO, control de recetas,
+atomicidad de ventas, el asistente (16 frases distintas), analítica, pronóstico, explorador SQL y PDF. GitHub Actions las
+ejecuta en cada push.
+
+**Estructura**
+
+```
+app/              lógica de negocio (no depende de la interfaz)
+  services/       auth · inventory · sales · customers · assistant · speech · analytics · forecast · reports · explorer · seed
+  db.py           esquema SQLite
+ui/               interfaz Streamlit y tema visual (ui/assets: logo e imágenes)
+data/             base de datos farmavoz.db
+docs/             informe PDF, manual de usuario, arquitectura y capturas
+tests/            pruebas automáticas
+scripts/          carga de datos demo y generación del informe
+```
+
+**Documentación**
+
+[Informe del segundo avance (PDF)](docs/Informe_FarmaVoz.pdf) · [Manual de usuario](docs/MANUAL_USUARIO.md) · [Arquitectura y decisiones](docs/ARQUITECTURA.md)

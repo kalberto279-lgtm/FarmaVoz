@@ -1,0 +1,57 @@
+**Manual de usuario — FarmaVoz**
+
+**Iniciar la aplicación**
+
+Activa el entorno virtual y ejecuta `streamlit run ui/streamlit_app.py`. Se abre en el navegador. Verás una breve
+animación de entrada y luego la pantalla de inicio de sesión.
+
+**Iniciar sesión**
+
+Escribe tu usuario y contraseña y pulsa **Entrar**. El administrador (admin / admin123) ve todas las secciones; el
+cajero (cajero / cajero123) ve Inicio, Asistente de voz, Inventario, Ventas y Clientes. Para salir, usa **Cerrar sesión** en
+la barra lateral.
+
+**Secciones**
+
+| Sección | Cómo usarla |
+|---|---|
+| Inicio | Resumen del día, cinta con indicadores en vivo, alertas (por vencer, stock bajo, últimas compras) y accesos a cada módulo. |
+| Asistente de voz | Pulsa el micrófono, habla y vuelve a pulsar. La respuesta aparece y se lee en voz alta (puedes apagarlo con «Responder en voz alta»). También puedes escribir o tocar un ejemplo. |
+| Inventario | *Catálogo*: busca por nombre, principio activo o código, y filtra por categoría o receta. *Lotes y vencimientos*: lotes por vencer y vencidos (el administrador puede darlos de baja). *Ingresar lote*: registra una compra con su número de lote y fecha de vencimiento. *Nuevo medicamento* y *Precios*. |
+| Ventas | Elige el cliente, el medicamento y la cantidad → *Agregar al ticket*. Si el ticket lleva medicamentos con receta, escribe el número de receta. Pulsa *Cobrar venta*: el sistema descuenta primero el lote que vence antes. |
+| Clientes | Cartera de clientes, registro de nuevos y su historial de compras. |
+| Proveedores | Lista de laboratorios y distribuidoras, y registro de nuevos. |
+| Panel | Elige el periodo: ingresos, utilidad, medicamentos estrella, categorías y horas pico. |
+| Pronóstico | Mueve el control de días: ingresos previstos, precisión del modelo y orden de compra sugerida (descargable en CSV). |
+| Reportes | Elige el periodo → *Generar reporte PDF* → *Descargar*. |
+| Base de datos | Tablas, estructura y consultas SELECT de solo lectura. |
+| Usuarios | El administrador crea usuarios nuevos. |
+
+**Frases que entiende el asistente**
+
+- Existencias: «¿Cuánto acetaminofén queda?», «stock de ibuprofeno»
+- Precio: «Precio de la amoxicilina»
+- Lotes: «¿Cuándo vence el omeprazol?»
+- Vencimientos: «¿Qué vence este mes?», «medicamentos que vencen en 3 meses», «¿hay productos vencidos?»
+- Ventas: «¿Cuánto vendimos hoy?», «ventas de ayer», «ventas de la semana»
+- Ranking: «Los más vendidos de la semana»
+- Reabastecer: «¿Qué productos están por agotarse?»
+- Síntomas: «Algo para la fiebre», «tengo dolor de cabeza», «algo para la tos»
+- Otros: «medicamentos que requieren receta», «mostrar proveedores», «clientes», «ayuda»
+
+Las respuestas por síntoma solo muestran lo que hay en el inventario; no sustituyen la consulta con un médico o farmacéutico.
+
+**Música, QR y personalización**
+
+- En la barra lateral, **Música** reproduce un ambiente generado o tus propias canciones (colócalas en la carpeta `music/`).
+- **Código QR** permite abrir la app desde un celular conectado a la misma red Wi-Fi, o ir al repositorio.
+- Para usar tu logo, guárdalo como `ui/assets/logo.png`. Para el fondo del encabezado, `ui/assets/hero.jpg`.
+
+**Mensajes frecuentes**
+
+- *«Usuario o contraseña incorrectos»*: revisa los datos (el usuario no distingue mayúsculas).
+- *«… requiere receta médica»*: escribe el número de receta antes de cobrar.
+- *«Stock insuficiente…»*: hay menos unidades vigentes de las pedidas; los lotes vencidos no cuentan.
+- *«No se puede ingresar un lote vencido…»*: revisa la fecha de vencimiento.
+- *«No logré entender el audio»*: habla más cerca del micrófono o escribe la petición.
+- *«Sin conexión con el servicio de voz»*: el reconocimiento de voz necesita internet; mientras tanto escribe la petición.
