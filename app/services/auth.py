@@ -9,6 +9,7 @@ from app.validators import require_text
 
 ITERATIONS = 200_000
 ROLES = ("admin", "cajero")
+MIN_PASSWORD = 5
 
 
 def _hash(password: str, salt: str) -> str:
@@ -18,8 +19,8 @@ def _hash(password: str, salt: str) -> str:
 def create_user(conn, username, full_name, password, role="cajero") -> int:
     username = require_text(username, "Usuario", 30).lower()
     full_name = require_text(full_name, "Nombre completo")
-    if not isinstance(password, str) or len(password) < 6:
-        raise ValidationError("La contraseña debe tener al menos 6 caracteres.")
+    if not isinstance(password, str) or len(password) < MIN_PASSWORD:
+        raise ValidationError(f"La contraseña debe tener al menos {MIN_PASSWORD} caracteres.")
     if role not in ROLES:
         raise ValidationError(f"Rol inválido: {role}.")
     salt = secrets.token_hex(16)

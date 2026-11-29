@@ -57,7 +57,8 @@ CUSTOMERS = [
     ("Sofía Alvarenga", "6011-4433", None), ("Ricardo Mejía", "7234-8890", "rmejia@correo.example"),
     ("Daniela Guevara", "7321-0099", "dani.guevara@correo.example"), ("Óscar Ventura", "6555-7788", None),
 ]
-USERS = [("admin", "Kevin Alberto Portillo Chávez", "admin123", "admin"),
+USERS = [("lappland", "Kevin Alberto Portillo Chávez", "texas", "admin"),
+         ("admin", "Administrador de demostración", "admin123", "admin"),
          ("cajero", "Fernando Vladimir Obispo Gómez", "cajero123", "cajero")]
 MIN_STOCK = 15
 

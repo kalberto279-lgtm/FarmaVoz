@@ -10,4 +10,4 @@ from app.services import seed
 if __name__ == "__main__":
     info = seed.load_demo_data(get_connection())
     print("Datos cargados:", info)
-    print("Usuarios de prueba -> admin / admin123   ·   cajero / cajero123")
+    print("Usuarios -> lappland / texas (administrador) · admin / admin123 · cajero / cajero123")
