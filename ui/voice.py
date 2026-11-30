@@ -13,7 +13,7 @@ import streamlit as st
 _HTML = """
 <div class="fv-mic">
   <button id="fv-btn" type="button" aria-label="Activar o pausar el micrófono">
-    <span class="dot"></span><span id="fv-label">Activar micrófono</span>
+    <span class="dot"></span><span id="fv-label">Micrófono desactivado · toca para activar</span>
   </button>
   <div id="fv-live" class="live" aria-live="polite"></div>
 </div>
@@ -28,9 +28,12 @@ _CSS = """
 .fv-mic button.on { background: linear-gradient(120deg,#1456DC,#2276E9); border-color: transparent; color: #fff; }
 .fv-mic .dot { width: 10px; height: 10px; border-radius: 50%; background: #94A3B8; flex: none; }
 .fv-mic button.on .dot { background: #34D399; animation: fvpulse 1.6s infinite; }
+.fv-mic button.wait { border-color: #F7C35B; color: #F7C35B; }
+.fv-mic button.wait .dot { background: #F7C35B; animation: fvblink 1s infinite; }
+@keyframes fvblink { 50% { opacity: .25 } }
 .fv-mic .live { min-height: 16px; margin-top: 6px; font-size: 12px; color: #99F6E4; font-style: italic; }
 @keyframes fvpulse { 0% { box-shadow: 0 0 0 0 rgba(52,211,153,.7) } 70% { box-shadow: 0 0 0 9px rgba(52,211,153,0) } 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0) } }
-@media (prefers-reduced-motion: reduce) { .fv-mic button.on .dot { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .fv-mic button.on .dot, .fv-mic button.wait .dot { animation: none; } }
 """
 
 _JS = """
@@ -45,12 +48,22 @@ export default function (component) {
   w.__fvUi = { btn, label, live }
 
   const SR = w.SpeechRecognition || w.webkitSpeechRecognition
+  // El botón muestra el estado REAL del navegador, no solo lo que se pidió:
+  //   on   = el navegador confirmó que está escuchando (evento onstart)
+  //   wait = se pidió encender, pero el navegador todavía no escucha
+  //   off  = apagado
+  const state = () => (!w.__fvOn ? "off" : (w.__fvLive ? "on" : "wait"))
+  const TEXT = { on: "Micrófono activado · toca para pausar", wait: "Conectando el micrófono…",
+                 off: "Micrófono desactivado · toca para activar" }
   const paint = (msg) => {
-    const ui = w.__fvUi
-    ui.btn.classList.toggle("on", !!w.__fvOn)
-    ui.label.textContent = w.__fvOn ? "Escuchando… (toca para pausar)" : "Activar micrófono"
+    const ui = w.__fvUi, s = state()
+    ui.btn.classList.toggle("on", s === "on")
+    ui.btn.classList.toggle("wait", s === "wait")
+    ui.btn.setAttribute("aria-pressed", s === "on" ? "true" : "false")
+    ui.label.textContent = TEXT[s]
     if (msg !== undefined) ui.live.textContent = msg
   }
+  w.__fvPaint = paint                      // los eventos del navegador siempre pintan el botón visible
   if (!SR) { btn.disabled = true; label.textContent = "Micrófono no disponible"; live.textContent = "Usa Chrome o Edge."; return }
 
   if (!w.__fvRec) {
@@ -58,6 +71,7 @@ export default function (component) {
     rec.lang = data?.lang || "es-ES"
     rec.continuous = true
     rec.interimResults = true
+    const tryStart = () => { try { rec.start() } catch (_) {} }
     rec.onresult = (ev) => {
       // No escucharse a sí misma: __fvSpeaking guarda hasta cuándo (ms) se está leyendo una respuesta.
       if (w.__fvSpeaking && Date.now() < w.__fvSpeaking) return
@@ -65,36 +79,41 @@ export default function (component) {
       for (let i = ev.resultIndex; i < ev.results.length; i++) {
         const r = ev.results[i]
         const text = r[0].transcript.trim()
-        if (r.isFinal && text) { paint("«" + text + "»"); w.__fvSend("heard", text + " #" + Date.now()) }
+        if (r.isFinal && text) { w.__fvPaint("«" + text + "»"); w.__fvSend("heard", text + " #" + Date.now()) }
         else interim += text
       }
-      if (interim) paint(interim + "…")
+      if (interim) w.__fvPaint(interim + "…")
     }
     rec.onerror = (e) => {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
-        w.__fvOn = false; paint("Permite el micrófono en el candado de la barra de direcciones.")
-      } else if (e.error === "network") { paint("Sin internet: el reconocimiento de voz no funciona.") }
+        w.__fvOn = false; w.__fvPaint("Permite el micrófono en el candado de la barra de direcciones y vuelve a tocar.")
+      } else if (e.error === "audio-capture") {
+        w.__fvOn = false; w.__fvPaint("No se detecta ningún micrófono conectado.")
+      } else if (e.error === "network") { w.__fvPaint("Sin internet: el reconocimiento de voz no funciona.") }
       // "no-speech" y "aborted" son normales: onend lo vuelve a encender.
     }
-    rec.onstart = () => { w.__fvLive = true }
+    rec.onstart = () => { w.__fvLive = true; clearTimeout(w.__fvT); w.__fvPaint("") }
     rec.onend = () => {
       w.__fvLive = false
-      if (w.__fvOn) setTimeout(() => { try { rec.start() } catch (_) {} }, 250)   // Chrome lo apaga tras silencios
-      else paint()
+      clearTimeout(w.__fvT)
+      if (w.__fvOn) {
+        setTimeout(tryStart, 250)                        // Chrome lo apaga tras silencios: se reenciende solo
+        w.__fvT = setTimeout(() => w.__fvPaint(), 1500)  // solo muestra «Conectando» si de verdad tarda
+      } else w.__fvPaint()
     }
     w.__fvRec = rec
-    w.__fvStart = () => { w.__fvOn = true; try { rec.start() } catch (_) {}; paint("") }
-    w.__fvStop = () => { w.__fvOn = false; try { rec.stop() } catch (_) {}; paint("Micrófono en pausa.") }
+    w.__fvStart = () => { w.__fvOn = true; w.__fvPaint(""); tryStart() }
+    w.__fvStop = () => { w.__fvOn = false; w.__fvLive = false; try { rec.abort() } catch (_) {}; w.__fvPaint("Micrófono en pausa.") }
+    w.__fvRestart = () => { w.__fvOn = true; try { rec.abort() } catch (_) {}; setTimeout(tryStart, 300); w.__fvPaint("") }
     // Vigilante: si el navegador cortó el reconocimiento y no se reanudó, lo vuelve a encender.
-    setInterval(() => { if (w.__fvOn && !w.__fvLive && !document.hidden) { try { rec.start() } catch (_) {} } }, 3000)
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && w.__fvOn && !w.__fvLive) { try { rec.start() } catch (_) {} }
-    })
+    setInterval(() => { if (w.__fvOn && !w.__fvLive && !document.hidden) tryStart() }, 3000)
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && w.__fvOn && !w.__fvLive) tryStart() })
     if (data?.auto && localStorage.getItem("fvMicOff") !== "1") w.__fvStart()   // activación automática
   }
   btn.onclick = () => {
-    if (w.__fvOn) { localStorage.setItem("fvMicOff", "1"); w.__fvStop() }
-    else { localStorage.removeItem("fvMicOff"); w.__fvStart() }
+    const s = state()
+    if (s === "on") { localStorage.setItem("fvMicOff", "1"); w.__fvStop() }
+    else { localStorage.removeItem("fvMicOff"); s === "wait" ? w.__fvRestart() : w.__fvStart() }
   }
   paint()
 }
