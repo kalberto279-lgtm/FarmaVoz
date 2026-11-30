@@ -59,7 +59,8 @@ export default function (component) {
     rec.continuous = true
     rec.interimResults = true
     rec.onresult = (ev) => {
-      if (w.__fvSpeaking) return            // no escucharse a sí misma
+      // No escucharse a sí misma: __fvSpeaking guarda hasta cuándo (ms) se está leyendo una respuesta.
+      if (w.__fvSpeaking && Date.now() < w.__fvSpeaking) return
       let interim = ""
       for (let i = ev.resultIndex; i < ev.results.length; i++) {
         const r = ev.results[i]
@@ -73,11 +74,22 @@ export default function (component) {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
         w.__fvOn = false; paint("Permite el micrófono en el candado de la barra de direcciones.")
       } else if (e.error === "network") { paint("Sin internet: el reconocimiento de voz no funciona.") }
+      // "no-speech" y "aborted" son normales: onend lo vuelve a encender.
     }
-    rec.onend = () => { if (w.__fvOn) { try { rec.start() } catch (_) {} } else paint() }
+    rec.onstart = () => { w.__fvLive = true }
+    rec.onend = () => {
+      w.__fvLive = false
+      if (w.__fvOn) setTimeout(() => { try { rec.start() } catch (_) {} }, 250)   // Chrome lo apaga tras silencios
+      else paint()
+    }
     w.__fvRec = rec
     w.__fvStart = () => { w.__fvOn = true; try { rec.start() } catch (_) {}; paint("") }
     w.__fvStop = () => { w.__fvOn = false; try { rec.stop() } catch (_) {}; paint("Micrófono en pausa.") }
+    // Vigilante: si el navegador cortó el reconocimiento y no se reanudó, lo vuelve a encender.
+    setInterval(() => { if (w.__fvOn && !w.__fvLive && !document.hidden) { try { rec.start() } catch (_) {} } }, 3000)
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && w.__fvOn && !w.__fvLive) { try { rec.start() } catch (_) {} }
+    })
     if (data?.auto && localStorage.getItem("fvMicOff") !== "1") w.__fvStart()   // activación automática
   }
   btn.onclick = () => {
@@ -112,6 +124,6 @@ def speak(answer_text: str, key: str, label: str = "Escuchar respuesta"):
     st.iframe(f"""<style>body{{margin:0;font-family:system-ui}}button{{border:1px solid #4C9BFF;background:#0A1630;color:#EAF2FF;
 font-weight:700;border-radius:12px;padding:8px 14px;cursor:pointer}}</style>
 <button id="b">{label}</button><script>
-const t=`{safe}`;const mute=v=>{{try{{parent.__fvSpeaking=v}}catch(e){{}}}};function say(){{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=1.02;u.onstart=()=>mute(true);u.onend=u.onerror=()=>setTimeout(()=>mute(false),400);speechSynthesis.speak(u);}}
+const t=`{safe}`;const mute=v=>{{try{{parent.__fvSpeaking=v?Date.now()+t.length*90+3000:0}}catch(e){{}}}};function say(){{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=1.02;u.onstart=()=>mute(true);u.onend=u.onerror=()=>setTimeout(()=>mute(false),400);speechSynthesis.speak(u);}}
 b.onclick=say; try{{say();}}catch(e){{}} // {key}
 </script>""", height=46)

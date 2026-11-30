@@ -261,6 +261,14 @@ class StoreTests(BaseCase):
         self.assertEqual(list(store.search(self.db, "amoxicilina")["id"]), [self.rx])
         self.assertEqual(store.best_match(self.db, "cuánto cuesta el acetaminofén"), self.pid)
 
+    def test_voice_search_filters_but_never_picks(self):
+        syrup = inventory.add_product(self.db, "TOS-1", "Tosil Jarabe", "Dextrometorfano", "Jarabe 120 ml",
+                                      "Respiratorio", 4.0, 2.0, False, 5, self.sup, "Tos seca")
+        inventory.add_product(self.db, "TOS-2", "Tosil Tabletas", "Dextrometorfano", "Caja 10 tabletas",
+                              "Respiratorio", 3.0, 1.5, False, 5, self.sup, "Tos seca")
+        self.assertEqual(list(store.search(self.db, "jarabe para la tos")["id"]), [syrup])
+        self.assertEqual(len(store.search(self.db, "quiero algo para la tos")), 2)
+
     def test_order_flow_creates_sale(self):
         code = store.create_order(self.db, {self.pid: 3}, "Ana López", "7777-8888")
         self.assertTrue(code.startswith("PL-"))

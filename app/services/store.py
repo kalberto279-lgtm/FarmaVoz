@@ -29,6 +29,12 @@ NEEDS = [
 ]
 
 
+# Palabras de relleno al hablar que no deben filtrar la búsqueda.
+FILLER = {"algo", "quiero", "necesito", "busco", "buscar", "cuesta", "cuestan", "precio", "tienen", "tiene", "tienes",
+          "venden", "vende", "medicamento", "medicamentos", "medicina", "medicinas", "dame", "favor", "porfa",
+          "muestrame", "ver", "sirva", "sirve", "bueno", "buena", "tomar"}
+
+
 def public_catalog(conn) -> pd.DataFrame:
     """Catálogo que puede ver un cliente: precio y disponibilidad, nunca costo ni unidades exactas."""
     df = inventory.list_products(conn)
@@ -43,11 +49,16 @@ def search(conn, text: str = "", category: str | None = None) -> pd.DataFrame:
     q = assistant.normalize(text or "")
     if q:
         terms = {assistant.SYMPTOMS[w] for w in q.split() if w in assistant.SYMPTOMS}
-        words = [w for w in q.split() if len(w) >= 3 and w not in assistant.STOPWORDS]
-        hay = (df["name"] + " " + df["active_ingredient"] + " " + df["indication"] + " " + df["category"]).map(
-            assistant.normalize)
-        hit = hay.apply(lambda t: any(term in t for term in terms) or (bool(words) and all(w in t for w in words)))
-        found = df[hit]
+        # Palabras que sí filtran («jarabe», «loratadina»): sin síntomas, sin relleno y sin plural.
+        rest = [w[:-1] if w.endswith("s") and len(w) > 4 else w for w in q.split()
+                if len(w) >= 3 and w not in assistant.STOPWORDS and w not in assistant.SYMPTOMS and w not in FILLER]
+        hay = (df["name"] + " " + df["active_ingredient"] + " " + df["presentation"] + " " + df["indication"] + " "
+               + df["category"]).map(assistant.normalize)
+        has_terms = hay.apply(lambda t: not terms or any(term in t for term in terms))
+        has_words = hay.apply(lambda t: all(w in t for w in rest))
+        found = df[has_terms & has_words] if (terms or rest) else df
+        if found.empty and terms:  # «jarabe para la tos» sin jarabes: al menos lo que sirve para la tos
+            found = df[has_terms]
         if found.empty:  # tolera nombres mal pronunciados o mal escritos
             fuzzy = assistant.match_products(conn, q, inventory.list_products(conn))
             found = df[df["id"].isin(fuzzy["id"])] if not fuzzy.empty else found

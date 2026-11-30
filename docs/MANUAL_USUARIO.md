@@ -10,11 +10,12 @@ animación de entrada y luego la pantalla de inicio de sesión.
 Es la pantalla que se abre al iniciar la aplicación. No pide usuario.
 
 1. Busca escribiendo en la barra superior o **dilo en voz alta** con el micrófono de la esquina inferior derecha:
-   «acetaminofén», «algo para la tos», «cuánto cuesta la loratadina».
+   «acetaminofén», «jarabe para la tos», «cuánto cuesta la loratadina». La voz solo busca:
+   te muestra todas las opciones y te dice cuántas encontró, y tú eliges cuál quieres.
 2. También puedes tocar una categoría o una tarjeta de **¿Cuál es tu necesidad?**
 3. **Ver** abre la ficha: precio, disponibilidad, si requiere receta, cómo tomarlo, efectos, recomendaciones,
-   equivalentes y el **mapa con el pasillo** donde está. Si lo pediste por voz, la ficha se lee en voz alta.
-4. **Agregar** (o decir «agrega acetaminofén») lo pone en **Mi pedido**. Abre *Mi pedido*, escribe tu nombre y pulsa
+   equivalentes y el **mapa con el pasillo** donde está.
+4. **Agregar** lo pone en **Mi pedido**. Abre *Mi pedido*, escribe tu nombre y pulsa
    **Apartar y recoger en caja**. Recibes un número de turno (ej. PL-0007). Si el pedido lleva medicamentos con receta,
    preséntala en caja.
 5. **Sucursal** muestra el horario y la categoría de cada pasillo.

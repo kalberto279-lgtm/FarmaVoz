@@ -112,10 +112,12 @@ Decisiones visuales:
 
 Cliente que pregunta por voz:
 
-1. Dice «cuánto cuesta el acetaminofén».
+1. Dice «jarabe para la tos».
 2. El navegador convierte la voz en texto y lo envía a Python.
-3. `store.best_match` reconoce el medicamento aunque esté mal pronunciado (`difflib`).
-4. Se abre la ficha y se lee en voz alta el precio, la disponibilidad, el pasillo y cómo tomarlo.
+3. `store.search` separa el síntoma («tos») de lo que filtra («jarabe») y descarta palabras de relleno; si no
+   encuentra nada, tolera nombres mal pronunciados con `difflib`.
+4. Se muestran todas las opciones y se dice en voz alta cuántas hay. La app **no elige por el cliente**: él compara
+   precios y presentaciones y abre la ficha de la que le interesa.
 
 Pedido para recoger:
 

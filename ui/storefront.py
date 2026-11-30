@@ -13,7 +13,6 @@ from ui import theme, voice
 
 PAGE_SIZE = 12
 STAFF_WORDS = ("acceso personal", "iniciar sesion", "soy empleado", "modo personal")
-ADD_WORDS = ("agrega", "agregar", "aparta", "apartar", "anade", "anadir", "quiero llevar", "pon en mi pedido")
 
 CSS = """<style>
 [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="stExpandSidebarButton"] { display:none !important; }
@@ -142,19 +141,14 @@ def make_on_heard(db):
         if any(w in q for w in STAFF_WORDS):
             go_staff()
             return
-        pid = store.best_match(db, text)
-        if pid and any(w in q for w in ADD_WORDS):
-            add_to_cart(pid)
-            name = inventory.get_product(db, pid)["name"]
-            st.session_state.sf_flash = f"Agregué {name} a tu pedido"
-            st.session_state.sf_say = f"Listo, agregué {name} a tu pedido."
-            return
+        # La voz solo busca: muestra las opciones y la persona elige cuál quiere (no se selecciona nada sola).
         st.session_state.sf_q = text
         st.session_state.sf_cat = "Todas"
         st.session_state.sf_limit = PAGE_SIZE
-        if pid:
-            open_ficha(pid)
-            st.session_state.sf_voice_pid = pid
+        n = len(store.search(db, text))
+        st.session_state.sf_say = (f"Encontré {n} opciones. Toca «Ver» en la que te interese." if n > 1 else
+                                   "Encontré una opción. Toca «Ver» para conocerla." if n == 1 else
+                                   "No encontré ese medicamento. Prueba con otro nombre.")
     return on_heard
 
 
@@ -186,7 +180,7 @@ def header(db) -> None:
 def cart_panel(db) -> None:
     c = cart()
     if not c:
-        st.caption("Tu pedido está vacío. Toca «Agregar» en un medicamento o dilo con tu voz: «agrega acetaminofén».")
+        st.caption("Tu pedido está vacío. Toca «Agregar» en el medicamento que elijas.")
         return
     total, needs_rx = 0.0, False
     for pid, qty in list(c.items()):
@@ -342,7 +336,8 @@ def render(db) -> None:
     if msg := st.session_state.pop("sf_flash", None):
         st.toast(msg, icon=":material/shopping_cart:")
     if say := st.session_state.pop("sf_say", None):
-        voice.speak(say, say, "Escuchar")
+        with st.container(key="sf_tts", height=1, border=False):  # lee el resumen sin ocupar espacio
+            voice.speak(say, say, "Escuchar")
     if ticket := st.session_state.get("sf_ticket"):
         code, rx = ticket
         st.markdown(f'<div class="sf-ticket">Tu número de turno<b>{code}</b>Preséntalo en caja para pagar y recoger tu '
@@ -354,4 +349,4 @@ def render(db) -> None:
     results(db)
     footer()
     if pid := st.session_state.pop("sf_open", None):
-        ficha(db, pid, speak_it=st.session_state.pop("sf_voice_pid", None) == pid)
+        ficha(db, pid)
