@@ -86,6 +86,21 @@ CREATE TABLE IF NOT EXISTS voice_queries (
     results    INTEGER NOT NULL,
     user_id    INTEGER REFERENCES users(id)
 );
+CREATE TABLE IF NOT EXISTS orders (
+    id            INTEGER PRIMARY KEY,
+    code          TEXT    NOT NULL UNIQUE,
+    customer_name TEXT    NOT NULL,
+    phone         TEXT,
+    created_at    TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    status        TEXT    NOT NULL DEFAULT 'pendiente' CHECK (status IN ('pendiente', 'entregado', 'cancelado')),
+    sale_id       INTEGER REFERENCES sales(id)
+);
+CREATE TABLE IF NOT EXISTS order_items (
+    id         INTEGER PRIMARY KEY,
+    order_id   INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    product_id INTEGER NOT NULL REFERENCES products(id),
+    quantity   INTEGER NOT NULL CHECK (quantity > 0)
+);
 CREATE INDEX IF NOT EXISTS idx_batches_product ON batches(product_id);
 CREATE INDEX IF NOT EXISTS idx_batches_expiry ON batches(expiry_date);
 CREATE INDEX IF NOT EXISTS idx_sales_date ON sales(sold_at);

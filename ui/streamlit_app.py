@@ -16,8 +16,8 @@ from app.db import get_connection
 from app.exceptions import FarmaVozError
 from app.logging_config import setup_logging
 from app.services import (analytics, assistant, auth, customers, explorer, forecast, inventory, reports, sales, seed,
-                          speech)
-from ui import theme, voice
+                          speech, store)
+from ui import storefront, theme, voice
 from ui.theme import PALETTE, SEQUENTIAL
 
 st.set_page_config(page_title=config.APP_NAME, page_icon=":material/medication:", layout="wide",
@@ -106,10 +106,7 @@ def run_safely(action, success: str | None = None):
 
 # ───────────────────────────── Inicio de sesión ─────────────────────────────
 def page_login(db):
-    if not st.session_state.get("splash_done") and not st.query_params.get("nosplash"):
-        theme.splash(config.APP_NAME, config.TAGLINE)
-        st.session_state.splash_done = True
-    st.write("")
+    st.button("Volver a la tienda", icon=":material/arrow_back:", on_click=lambda: st.session_state.pop("staff_login", None))
     left, right = st.columns([1.25, 1], gap="large", vertical_alignment="center")
     with left:
         theme.login_art(config.APP_NAME, config.TAGLINE)
@@ -145,6 +142,7 @@ def page_home(db):
         f"Por vencer (60 días) <span class='warn'>{len(soon)} lotes</span>",
         f"Lotes vencidos <span class='warn'>{len(gone)}</span>", f"Stock bajo <span class='warn'>{len(low)} medicamentos</span>",
         f"Margen 30 días <span class='up'>{k30['margin_pct']:.1f} %</span>",
+        f"Pedidos por entregar <span class='warn'>{len(store.list_orders(db))}</span>",
     ])
     theme.section("Tu farmacia hoy", "Resumen de los últimos 30 días", eyebrow="En vivo")
     theme.kpi_row([("Ingresos", money(k30["revenue"]), "últimos 30 días"),
@@ -178,15 +176,7 @@ def handle_query(db, text: str, source: str):
     st.session_state.chat = st.session_state.chat[:8]
 
 
-def speak(answer_text: str, key: str):
-    """Lee la respuesta en voz alta con la síntesis de voz del navegador."""
-    safe = answer_text.replace("\\", " ").replace("`", " ").replace("$", " dólares ").replace("\n", " ")
-    st.iframe(f"""<style>body{{margin:0;font-family:system-ui}}button{{border:1px solid #99F6E4;background:#F0FDFA;color:#0F766E;
-font-weight:700;border-radius:12px;padding:8px 14px;cursor:pointer}}</style>
-<button id="b">Escuchar respuesta</button><script>
-const t=`{safe}`;const mute=v=>{{try{{parent.__fvSpeaking=v}}catch(e){{}}}};function say(){{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=1.02;u.onstart=()=>mute(true);u.onend=u.onerror=()=>setTimeout(()=>mute(false),400);speechSynthesis.speak(u);}}
-b.onclick=say; try{{say();}}catch(e){{}} // {key}
-</script>""", height=46)
+speak = voice.speak
 
 
 FICHA_CSS = """<style>
@@ -462,6 +452,31 @@ def page_sales(db):
 
 
 # ───────────────────────────── Clientes y proveedores ─────────────────────────────
+def page_orders(db):
+    theme.section("Pedidos de clientes", "Apartados desde la tienda: cóbralos al entregarlos", eyebrow="Caja")
+    pending = store.list_orders(db)
+    if pending.empty:
+        theme.empty_state("Sin pedidos pendientes", "Cuando un cliente aparte desde la tienda, aparecerá aquí.")
+    for r in pending.itertuples():
+        with st.expander(f"{r.code} · {r.customer_name} · {money(r.total)}", expanded=True, icon=":material/receipt_long:"):
+            st.markdown(f"{r.items}  \nApartado: {r.created_at}" + (f" · Tel. {r.phone}" if r.phone else ""))
+            rx = st.text_input("Número de receta", key=f"ord_rx_{r.id}", placeholder="RX-00000") if r.needs_rx else None
+            a, b = st.columns(2)
+            if a.button("Cobrar y entregar", key=f"ord_ok_{r.id}", type="primary", icon=":material/point_of_sale:",
+                        width="stretch"):
+                if run_safely(lambda: store.complete_order(db, r.id, user()["id"], rx)) is not None:
+                    st.session_state.flash = f"Pedido {r.code} cobrado y entregado"
+                    st.rerun()
+            if b.button("Cancelar pedido", key=f"ord_x_{r.id}", icon=":material/cancel:", width="stretch"):
+                if run_safely(lambda: store.cancel_order(db, r.id) or True) is not None:
+                    st.rerun()
+    st.markdown("**Historial de pedidos**")
+    st.dataframe(store.list_orders(db, status=None, limit=30), hide_index=True, width="stretch",
+                 column_order=["code", "customer_name", "created_at", "status", "items", "total"],
+                 column_config={"code": "Turno", "customer_name": "Cliente", "created_at": "Fecha", "status": "Estado",
+                                "items": "Productos", "total": st.column_config.NumberColumn("Total", format="$%.2f")})
+
+
 def page_customers(db):
     theme.section("Clientes", "Pacientes frecuentes e historial de compras", eyebrow="Relación")
     df = customers.list_customers(db)
@@ -686,7 +701,7 @@ NAV_VERBS = ("abre", "abrir", "ir a", "ve a", "vamos a", "llevame", "muestra", "
              "cambia a", "seccion", "pantalla", "menu")
 NAV_ALIASES = {"inicio": "Inicio", "principal": "Inicio", "asistente": "Asistente de voz", "inventario": "Inventario",
                "bodega": "Inventario", "medicamentos": "Inventario", "ventas": "Ventas", "venta": "Ventas",
-               "caja": "Ventas", "clientes": "Clientes", "proveedores": "Proveedores", "panel": "Panel",
+               "caja": "Ventas", "pedidos": "Pedidos", "apartados": "Pedidos", "clientes": "Clientes", "proveedores": "Proveedores", "panel": "Panel",
                "graficas": "Panel", "pronostico": "Pronóstico", "reportes": "Reportes", "reporte": "Reportes",
                "base de datos": "Base de datos", "usuarios": "Usuarios"}
 
@@ -709,7 +724,7 @@ def on_voice() -> None:
         return
     q = assistant.normalize(text)
     if "cerrar sesion" in q or q in ("salir", "cerrar"):
-        for k in ("user", "cart", "chat", "nav"):
+        for k in ("user", "cart", "chat", "nav", "staff_login"):
             st.session_state.pop(k, None)
         return
     target = voice_target(text)
@@ -729,6 +744,7 @@ PAGES = {
     ":material/mic: Asistente de voz": page_assistant,
     ":material/medication: Inventario": page_inventory,
     ":material/point_of_sale: Ventas": page_sales,
+    ":material/receipt_long: Pedidos": page_orders,
     ":material/groups: Clientes": page_customers,
     ":material/local_shipping: Proveedores": page_suppliers,
     ":material/monitoring: Panel": page_dashboard,
@@ -742,6 +758,7 @@ MODULES = [
     ("mic", "Asistente de voz", "Habla y Penguin Logistics busca existencias, precios, vencimientos y ventas al instante."),
     ("pill", "Inventario", "Catálogo, lotes, fechas de vencimiento y alertas de stock bajo."),
     ("cart", "Ventas", "Punto de venta con despacho por vencimiento y control de recetas."),
+    ("doc", "Pedidos", "Pedidos que los clientes apartan desde la tienda, listos para cobrar."),
     ("users", "Clientes", "Pacientes frecuentes e historial de compras."),
     ("truck", "Proveedores", "Laboratorios y distribuidoras."),
     ("chart", "Panel", "Ingresos, utilidad, categorías y horas pico."),
@@ -782,7 +799,10 @@ if not user() and (auto := os.getenv("FARMAVOZ_AUTOLOGIN")):  # solo para captur
     st.session_state.splash_done = True
 
 if not user():
-    page_login(db)
+    if st.session_state.get("staff_login"):
+        page_login(db)
+    else:
+        storefront.render(db)  # lo primero que se ve: la tienda para clientes
     st.stop()
 
 theme.brand(config.APP_NAME, config.TAGLINE)
@@ -808,7 +828,7 @@ with st.sidebar.expander("Código QR", icon=":material/qr_code_2:"):
         theme.qr(config.REPO_URL, "Repositorio")
     st.caption("El celular debe estar en la misma red Wi-Fi.")
 if st.sidebar.button("Cerrar sesión", icon=":material/logout:", width="stretch"):
-    for k in ("user", "cart", "chat", "nav"):
+    for k in ("user", "cart", "chat", "nav", "staff_login"):
         st.session_state.pop(k, None)
     st.rerun()
 

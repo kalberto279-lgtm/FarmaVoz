@@ -104,3 +104,14 @@ def heard_text(key: str = "fv_mic") -> str | None:
     if value is None and isinstance(state, dict):
         value = state.get("heard")
     return value.rsplit(" #", 1)[0].strip() if value else None
+
+
+def speak(answer_text: str, key: str, label: str = "Escuchar respuesta"):
+    """Lee la respuesta en voz alta con la síntesis de voz del navegador."""
+    safe = answer_text.replace("\\", " ").replace("`", " ").replace("$", " dólares ").replace("\n", " ")
+    st.iframe(f"""<style>body{{margin:0;font-family:system-ui}}button{{border:1px solid #4C9BFF;background:#0A1630;color:#EAF2FF;
+font-weight:700;border-radius:12px;padding:8px 14px;cursor:pointer}}</style>
+<button id="b">{label}</button><script>
+const t=`{safe}`;const mute=v=>{{try{{parent.__fvSpeaking=v}}catch(e){{}}}};function say(){{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=1.02;u.onstart=()=>mute(true);u.onend=u.onerror=()=>setTimeout(()=>mute(false),400);speechSynthesis.speak(u);}}
+b.onclick=say; try{{say();}}catch(e){{}} // {key}
+</script>""", height=46)

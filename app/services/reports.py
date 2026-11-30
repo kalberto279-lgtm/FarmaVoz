@@ -11,7 +11,7 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 from app import config
 from app.services import analytics, inventory
 
-TEAL, LIGHT = colors.HexColor("#0F766E"), colors.HexColor("#ECFDF5")
+TEAL, LIGHT = colors.HexColor("#1456DC"), colors.HexColor("#EAF2FF")  # azul Penguin Logistics
 
 
 def _table(data, widths=None):

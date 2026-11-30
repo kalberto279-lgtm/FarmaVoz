@@ -6,7 +6,7 @@ from datetime import date, timedelta
 
 from app.db import get_connection
 from app.exceptions import AuthError, InsufficientStockError, NotFoundError, PrescriptionRequiredError, ValidationError
-from app.services import analytics, assistant, auth, customers, explorer, forecast, inventory, reports, sales, seed
+from app.services import analytics, assistant, auth, customers, explorer, forecast, inventory, reports, sales, seed, store
 
 
 class BaseCase(unittest.TestCase):
@@ -247,6 +247,46 @@ class DemoDataTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = reports.generate_pdf_report(self.db, pathlib.Path(tmp) / "r.pdf", self.start, self.end)
             self.assertEqual(out.read_bytes()[:4], b"%PDF")
+
+
+class StoreTests(BaseCase):
+    def test_public_catalog_hides_cost_and_stock(self):
+        df = store.public_catalog(self.db)
+        self.assertNotIn("cost", df.columns)
+        self.assertNotIn("stock", df.columns)
+        self.assertTrue(df["available"].all())
+
+    def test_search_by_symptom_and_name(self):
+        self.assertEqual(list(store.search(self.db, "algo para la fiebre")["id"]), [self.pid])
+        self.assertEqual(list(store.search(self.db, "amoxicilina")["id"]), [self.rx])
+        self.assertEqual(store.best_match(self.db, "cuánto cuesta el acetaminofén"), self.pid)
+
+    def test_order_flow_creates_sale(self):
+        code = store.create_order(self.db, {self.pid: 3}, "Ana López", "7777-8888")
+        self.assertTrue(code.startswith("PL-"))
+        order = store.list_orders(self.db).iloc[0]
+        self.assertEqual(self.stock(self.pid), 14)          # apartar no descuenta existencias
+        store.complete_order(self.db, int(order["id"]))
+        self.assertEqual(self.stock(self.pid), 11)
+        self.assertTrue(store.list_orders(self.db).empty)
+        with self.assertRaises(ValidationError):
+            store.cancel_order(self.db, int(order["id"]))  # ya entregado
+
+    def test_order_validation(self):
+        with self.assertRaises(ValidationError):
+            store.create_order(self.db, {}, "Ana")
+        with self.assertRaises(ValidationError):
+            store.create_order(self.db, {self.pid: 1}, "  ")
+        with self.assertRaises(InsufficientStockError):
+            store.create_order(self.db, {self.rx: 50}, "Ana")
+
+    def test_rx_order_needs_prescription_at_checkout(self):
+        store.create_order(self.db, {self.rx: 1}, "Luis")
+        oid = int(store.list_orders(self.db).iloc[0]["id"])
+        with self.assertRaises(PrescriptionRequiredError):
+            store.complete_order(self.db, oid)
+        store.complete_order(self.db, oid, prescription="RX-123")
+        self.assertEqual(self.stock(self.rx), 2)
 
 
 if __name__ == "__main__":
