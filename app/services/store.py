@@ -4,6 +4,7 @@ El cliente busca por nombre, principio activo o síntoma, arma su pedido y recib
 El cajero ve los pedidos pendientes y los cobra con la venta normal (FEFO y control de recetas).
 """
 import logging
+import re
 
 import pandas as pd
 
@@ -102,6 +103,52 @@ def describe(df: pd.DataFrame, text: str) -> str:
     prices = f" Los precios van de ${lo:.2f} a ${hi:.2f}." if hi > lo else ""
     return (f"Encontré {len(df)} opciones para «{q}», {count}{' ' + aisles if aisles else ''}.{prices} "
             f"La más económica es {_short(cheap['name'])} a ${cheap['price']:.2f}.{rx_txt}")
+
+
+# ── Agregar al pedido por voz («agrega dos loratadina») ──────────────────
+ADD_VERBS = re.compile(r"\b(agrega\w*|agregue\w*|anad\w*|anada\w*|pon|ponme|ponga\w*|mete\w*|echa\w*|me llevo|"
+                       r"quiero comprar|voy a llevar|compra(me)?)\b")
+ADD_NOISE = re.compile(r"\b(al|a|en|mi|el|la|los|las|de|del|un|por favor|porfa|carrito|pedido|canasta|carro|"
+                       r"unidades|unidad|cajas|caja|frascos|frasco|tambien|y)\b")
+NUMBERS = {"un": 1, "una": 1, "uno": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7,
+           "ocho": 8, "nueve": 9, "diez": 10}
+
+
+def parse_add(text: str) -> tuple[int, str] | None:
+    """(cantidad, medicamento) si la frase pide agregar algo al pedido; None si es una búsqueda normal."""
+    q = assistant.normalize(text)
+    if not ADD_VERBS.search(q):
+        return None
+    words = ADD_VERBS.sub(" ", q).split()
+    qty = 1
+    if words and (words[0] in NUMBERS or (words[0].isdigit() and 0 < int(words[0]) <= 20)):
+        qty = NUMBERS.get(words[0]) or int(words[0])
+        words = words[1:]
+    rest = re.sub(r"\s+", " ", ADD_NOISE.sub(" ", " ".join(words))).strip()
+    return qty, rest
+
+
+def resolve_add(conn, query: str) -> tuple[str, int | None]:
+    """Decide qué agregar: ('added', id) si el cliente fue claro, ('pick', None) si hay varias opciones
+    (o ninguna) y conviene mostrarle imágenes para que elija."""
+    if not query:
+        return "pick", None
+    found = search(conn, query)
+    avail = found[found["available"]]
+    if avail.empty:
+        return "pick", None
+    shorts = avail["name"].map(_short)
+    exact = avail[shorts.map(assistant.normalize) == assistant.normalize(query)]
+    if shorts.nunique() == 1 or not exact.empty:   # un solo producto (aunque lo vendan varios laboratorios)
+        pool = exact if not exact.empty else avail
+        return "added", int(pool.loc[pool["price"].idxmin(), "id"])
+    return "pick", None
+
+
+def options(df: pd.DataFrame) -> pd.DataFrame:
+    """Una tarjeta por medicamento (la más económica de cada uno), para elegir qué agregar."""
+    df = df.assign(_s=df["name"].map(_short)).sort_values(["available", "price"], ascending=[False, True])
+    return df.drop_duplicates("_s").drop(columns="_s").sort_values(["available", "name"], ascending=[False, True])
 
 
 def best_match(conn, text: str) -> int | None:

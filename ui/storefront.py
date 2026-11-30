@@ -170,8 +170,9 @@ def make_on_search(db):
     def on_search() -> None:
         """Búsqueda escrita: el asistente también resume lo encontrado en el globo (sin leerlo en voz alta)."""
         close_product()
+        st.session_state.pop("sf_pick", None)
         st.session_state.sf_limit = PAGE_SIZE
-        if text := (st.session_state.get("sf_q") or "").strip():
+        if text :=(st.session_state.get("sf_q") or "").strip():
             st.session_state.sf_note = store.describe(store.search(db, text), text)
     return on_search
 
@@ -180,6 +181,7 @@ def add_to_cart(pid: int, qty: int = 1) -> None:
     c = cart()
     c[int(pid)] = c.get(int(pid), 0) + int(qty)
     st.session_state.sf_flash = "Agregado a tu pedido"
+    st.session_state.pop("sf_pick", None)
 
 
 def remove_from_cart(pid: int) -> None:
@@ -201,6 +203,29 @@ def go_staff() -> None:
     st.session_state.staff_login = True
 
 
+def voice_add(db, qty: int, query: str) -> None:
+    """Agrega por voz si quedó claro qué medicamento es; si no, muestra imágenes de opciones para elegir."""
+    st.session_state.sf_cat = "Todas"
+    st.session_state.sf_limit = PAGE_SIZE
+    kind, pid = store.resolve_add(db, query)
+    if kind == "added":
+        add_to_cart(pid, qty)
+        p = inventory.get_product(db, pid)
+        total = sum(inventory.get_product(db, i)["price"] * n for i, n in cart().items())
+        rx = " Recuerda llevar tu receta." if p["requires_prescription"] else ""
+        st.session_state.sf_say = (f"Listo, agregué {qty} de {store._short(p['name'])} a tu pedido. "
+                                   f"Tu total va en ${total:.2f}.{rx}")
+        st.session_state.sf_q = query
+        return
+    has = query and not store.search(db, query).query("available").empty
+    st.session_state.sf_q = query if has else ""
+    st.session_state.sf_pick = st.session_state.sf_q
+    st.session_state.sf_say = (f"Tengo varias opciones de «{query}». ¿Cuál quieres agregar? Te las muestro en pantalla."
+                               if has else "No entendí qué quieres agregar. Te muestro algunos medicamentos "
+                               "que tenemos para que elijas.")
+    st.session_state.sf_scroll = True
+
+
 def make_on_heard(db):
     def on_heard() -> None:
         """Frase reconocida por el micrófono de la tienda."""
@@ -211,8 +236,12 @@ def make_on_heard(db):
         if any(w in q for w in STAFF_WORDS):
             go_staff()
             return
-        # La voz solo busca: muestra las opciones y la persona elige cuál quiere (no se selecciona nada sola).
         close_product()
+        st.session_state.pop("sf_pick", None)
+        if parsed := store.parse_add(text):   # «agrega dos loratadina 10 mg»
+            voice_add(db, *parsed)
+            return
+        # La voz solo busca: muestra las opciones y la persona elige cuál quiere (no se selecciona nada sola).
         st.session_state.sf_q = text
         st.session_state.sf_cat = "Todas"
         st.session_state.sf_limit = PAGE_SIZE
@@ -315,7 +344,10 @@ def results(db) -> None:
     q = (st.session_state.get("sf_q") or "").strip()
     cat = st.session_state.get("sf_cat") or "Todas"
     df = store.search(db, q, None if cat == "Todas" else cat)
-    if q or cat != "Todas":
+    if st.session_state.get("sf_pick") == q:   # se pidió agregar por voz y no quedó claro cuál
+        df = store.options(df if q else df[df["id"] <= 36])
+        title, sub = "¿Cuál quieres agregar?", "Toca «Agregar» en la que quieras o dilo de nuevo con su nombre"
+    elif q or cat != "Todas":
         title = f"Resultados para «{q}»" if q else cat
         sub = f"{len(df)} medicamento(s)" + (f" en {cat}" if q and cat != "Todas" else "")
     else:
@@ -489,7 +521,8 @@ def render(db) -> None:
     if pid := st.session_state.get("sf_pid"):
         product_page(db, pid)
     else:
-        if not (st.session_state.get("sf_q") or "").strip() and (st.session_state.get("sf_cat") or "Todas") == "Todas":
+        if (not (st.session_state.get("sf_q") or "").strip() and (st.session_state.get("sf_cat") or "Todas") == "Todas"
+                and "sf_pick" not in st.session_state):
             banner()
             needs()
         results(db)

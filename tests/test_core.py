@@ -280,6 +280,14 @@ class StoreTests(BaseCase):
         self.assertIn("La más económica es Acetaminofén 500 mg a $2.50", text)
         self.assertNotIn("Toca", text)
 
+    def test_voice_add_to_cart(self):
+        self.assertIsNone(store.parse_add("algo para la tos"))
+        self.assertEqual(store.parse_add("agrega dos amoxicilina al carrito"), (2, "amoxicilina"))
+        self.assertEqual(store.parse_add("añádeme una loratadina por favor"), (1, "loratadina"))
+        kind, pid = store.resolve_add(self.db, "amoxicilina 500 mg")
+        self.assertEqual(kind, "added")
+        self.assertEqual(store.resolve_add(self.db, ""), ("pick", None))
+
     def test_order_flow_creates_sale(self):
         code = store.create_order(self.db, {self.pid: 3}, "Ana López", "7777-8888")
         self.assertTrue(code.startswith("PL-"))
