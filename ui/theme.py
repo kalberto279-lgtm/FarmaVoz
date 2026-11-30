@@ -676,7 +676,7 @@ BUBBLE_CSS = """<style>
 .gj.bye { animation:gjout .5s ease forwards !important; }
 .gj .av { position:relative; z-index:3; flex:none; width:62px; height:62px; border-radius:50%; overflow:hidden; background:#fff;
   border:4px solid #4a4a4a; box-shadow:0 0 0 3px #111, inset 0 0 0 2px #777, 0 10px 26px rgba(0,0,0,.6); }
-.gj .av img { width:100%; height:100%; object-fit:cover; object-position:42% 30%; }
+.gj .av img { width:100%; height:100%; object-fit:cover; object-position:50% 42%; transform:scale(1.55); transform-origin:50% 44%; }
 .gj .av.fallback { display:grid; place-items:center; background:#1456DC; color:#fff; font-weight:800; font-size:1.6rem; }
 .gj .bx { position:relative; min-width:0; flex:1 1 auto; margin-left:-12px; filter:drop-shadow(0 10px 22px rgba(0,0,0,.55)); }
 .gj .under { position:absolute; left:24px; right:-10px; top:10px; bottom:-7px; background:linear-gradient(#9a9a9a,#5e5e5e);
@@ -697,8 +697,8 @@ BUBBLE_CSS = """<style>
 
 
 def speech_bubble(text: str, name: str = "Asistente", limit: int = 140) -> None:
-    """Personaje en la esquina que «dice» la respuesta dentro de un globo (ui/assets/gojo.jpg si existe)."""
-    uri = _asset_uri("gojo")
+    """Personaje en la esquina que «dice» la respuesta dentro de un globo (ui/assets/penguin.jpg si existe)."""
+    uri = _asset_uri("penguin")
     avatar = (f'<div class="av"><img src="{uri}" alt="Asistente"></div>' if uri
               else f'<div class="av fallback">{logo_html()}</div>')
     short = text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + "…"

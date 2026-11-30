@@ -45,41 +45,51 @@ export default function (component) {
   if (!btn) return
   const w = window
   w.__fvSend = setTriggerValue            // siempre la función del render más reciente
-  w.__fvUi = { btn, label, live }
+  // Todos los botones visibles (Streamlit puede volver a dibujar el componente): se pintan todos.
+  w.__fvUis = (w.__fvUis || []).filter((u) => u.btn.isConnected && u.btn !== btn)
+  w.__fvUis.push({ btn, label, live })
 
   const SR = w.SpeechRecognition || w.webkitSpeechRecognition
-  // El botón muestra el estado REAL del navegador, no solo lo que se pidió:
-  //   on   = el navegador confirmó que está escuchando (evento onstart)
-  //   wait = se pidió encender, pero el navegador todavía no escucha
-  //   off  = apagado
-  const state = () => (!w.__fvOn ? "off" : (w.__fvLive ? "on" : "wait"))
-  const TEXT = { on: "Micrófono activado · toca para pausar", wait: "Conectando el micrófono…",
-                 off: "Micrófono desactivado · toca para activar" }
-  const paint = (msg) => {
-    const ui = w.__fvUi, s = state()
-    ui.btn.classList.toggle("on", s === "on")
-    ui.btn.classList.toggle("wait", s === "wait")
-    ui.btn.setAttribute("aria-pressed", s === "on" ? "true" : "false")
-    ui.label.textContent = TEXT[s]
-    if (msg !== undefined) ui.live.textContent = msg
-  }
-  w.__fvPaint = paint                      // los eventos del navegador siempre pintan el botón visible
   if (!SR) { btn.disabled = true; label.textContent = "Micrófono no disponible"; live.textContent = "Usa Chrome o Edge."; return }
 
-  if (!w.__fvRec) {
+  if (!w.__fvInit) {
+    w.__fvInit = true
+    const now = () => Date.now()
+    const speaking = () => !!w.__fvSpeaking && now() < w.__fvSpeaking
+    // Estado REAL, no lo que se pidió:
+    //   off   = apagado            wait = pedido, pero el navegador aún no escucha
+    //   on    = el navegador confirmó que escucha     talk = la app está hablando (no se escucha a sí misma)
+    const state = () => (!w.__fvOn ? "off" : !w.__fvLive ? "wait" : speaking() ? "talk" : "on")
+    const TEXT = { on: "Micrófono activado · toca para pausar", wait: "Conectando el micrófono…",
+                   talk: "Respondiendo… el micrófono espera", off: "Micrófono desactivado · toca para activar" }
+    w.__fvPaint = (msg) => {
+      const s = state()
+      w.__fvUis = w.__fvUis.filter((u) => u.btn.isConnected)
+      for (const ui of w.__fvUis) {
+        ui.btn.classList.toggle("on", s === "on" || s === "talk")
+        ui.btn.classList.toggle("wait", s === "wait")
+        ui.btn.setAttribute("aria-pressed", s === "off" ? "false" : "true")
+        if (ui.label.textContent !== TEXT[s]) ui.label.textContent = TEXT[s]
+        if (msg !== undefined) ui.live.textContent = msg
+      }
+    }
+
     const rec = new SR()
     rec.lang = data?.lang || "es-ES"
     rec.continuous = true
     rec.interimResults = true
-    const tryStart = () => { try { rec.start() } catch (_) {} }
+    w.__fvLast = now()
+    w.__fvTry = 0
+    const tryStart = () => { w.__fvTry = now(); try { rec.start() } catch (_) {} }
+    rec.onstart = () => { w.__fvLive = true; w.__fvLast = now(); w.__fvPaint("") }
     rec.onresult = (ev) => {
-      // No escucharse a sí misma: __fvSpeaking guarda hasta cuándo (ms) se está leyendo una respuesta.
-      if (w.__fvSpeaking && Date.now() < w.__fvSpeaking) return
+      w.__fvLast = now()
+      if (speaking()) return                // no escucharse a sí misma
       let interim = ""
       for (let i = ev.resultIndex; i < ev.results.length; i++) {
         const r = ev.results[i]
         const text = r[0].transcript.trim()
-        if (r.isFinal && text) { w.__fvPaint("«" + text + "»"); w.__fvSend("heard", text + " #" + Date.now()) }
+        if (r.isFinal && text) { w.__fvPaint("«" + text + "»"); w.__fvSend("heard", text + " #" + now()) }
         else interim += text
       }
       if (interim) w.__fvPaint(interim + "…")
@@ -90,32 +100,42 @@ export default function (component) {
       } else if (e.error === "audio-capture") {
         w.__fvOn = false; w.__fvPaint("No se detecta ningún micrófono conectado.")
       } else if (e.error === "network") { w.__fvPaint("Sin internet: el reconocimiento de voz no funciona.") }
-      // "no-speech" y "aborted" son normales: onend lo vuelve a encender.
+      // "no-speech" y "aborted" son normales: el vigilante lo vuelve a encender.
     }
-    rec.onstart = () => { w.__fvLive = true; clearTimeout(w.__fvT); w.__fvPaint("") }
-    rec.onend = () => {
-      w.__fvLive = false
-      clearTimeout(w.__fvT)
-      if (w.__fvOn) {
-        setTimeout(tryStart, 250)                        // Chrome lo apaga tras silencios: se reenciende solo
-        w.__fvT = setTimeout(() => w.__fvPaint(), 1500)  // solo muestra «Conectando» si de verdad tarda
-      } else w.__fvPaint()
+    rec.onend = () => { w.__fvLive = false; w.__fvPaint(); if (w.__fvOn) setTimeout(tryStart, 250) }
+
+    w.__fvStart = () => { localStorage.removeItem("fvMicOff"); w.__fvOn = true; w.__fvPaint(""); tryStart() }
+    w.__fvStop = () => {
+      localStorage.setItem("fvMicOff", "1"); w.__fvOn = false; w.__fvLive = false
+      try { rec.abort() } catch (_) {}
+      w.__fvPaint("Micrófono en pausa.")
     }
-    w.__fvRec = rec
-    w.__fvStart = () => { w.__fvOn = true; w.__fvPaint(""); tryStart() }
-    w.__fvStop = () => { w.__fvOn = false; w.__fvLive = false; try { rec.abort() } catch (_) {}; w.__fvPaint("Micrófono en pausa.") }
-    w.__fvRestart = () => { w.__fvOn = true; try { rec.abort() } catch (_) {}; setTimeout(tryStart, 300); w.__fvPaint("") }
-    // Vigilante: si el navegador cortó el reconocimiento y no se reanudó, lo vuelve a encender.
-    setInterval(() => { if (w.__fvOn && !w.__fvLive && !document.hidden) tryStart() }, 3000)
-    document.addEventListener("visibilitychange", () => { if (!document.hidden && w.__fvOn && !w.__fvLive) tryStart() })
+    w.__fvRestart = () => {
+      localStorage.removeItem("fvMicOff"); w.__fvOn = true; w.__fvLive = false
+      try { rec.abort() } catch (_) {}
+      setTimeout(tryStart, 300); w.__fvPaint("")
+    }
+    w.__fvToggle = () => {
+      const s = state()
+      if (s === "off") w.__fvStart()
+      else if (s === "wait") w.__fvRestart()
+      else w.__fvStop()
+    }
+    // Vigilante (cada medio segundo): mantiene el botón fiel al estado real y repara el micrófono.
+    setInterval(() => {
+      if (w.__fvOn && !document.hidden) {
+        if (!w.__fvLive && now() - w.__fvTry > 2500) tryStart()            // se apagó y no volvió: encender
+        else if (w.__fvLive && !speaking() && now() - w.__fvLast > 25000) {  // "encendido" pero sin oír nada:
+          try { rec.abort() } catch (_) {}                                   // Chrome se trabó, reiniciar
+          w.__fvLast = now()
+        }
+      }
+      w.__fvPaint()
+    }, 500)
     if (data?.auto && localStorage.getItem("fvMicOff") !== "1") w.__fvStart()   // activación automática
   }
-  btn.onclick = () => {
-    const s = state()
-    if (s === "on") { localStorage.setItem("fvMicOff", "1"); w.__fvStop() }
-    else { localStorage.removeItem("fvMicOff"); s === "wait" ? w.__fvRestart() : w.__fvStart() }
-  }
-  paint()
+  btn.onclick = () => w.__fvToggle()
+  w.__fvPaint()
 }
 """
 
@@ -143,6 +163,6 @@ def speak(answer_text: str, key: str, label: str = "Escuchar respuesta"):
     st.iframe(f"""<style>body{{margin:0;font-family:system-ui}}button{{border:1px solid #4C9BFF;background:#0A1630;color:#EAF2FF;
 font-weight:700;border-radius:12px;padding:8px 14px;cursor:pointer}}</style>
 <button id="b">{label}</button><script>
-const t=`{safe}`;const mute=v=>{{try{{parent.__fvSpeaking=v?Date.now()+t.length*90+3000:0}}catch(e){{}}}};function say(){{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=1.02;u.onstart=()=>mute(true);u.onend=u.onerror=()=>{{setTimeout(()=>mute(false),400);setTimeout(()=>{{try{{parent.document.querySelectorAll('.gj').forEach(e=>e.classList.add('bye'))}}catch(e){{}}}},700)}};speechSynthesis.speak(u);}}
+const t=`{safe}`;const mute=v=>{{try{{parent.__fvSpeaking=v?Date.now()+Math.min(t.length*80,20000)+1500:0}}catch(e){{}}}};addEventListener('pagehide',()=>mute(false));function say(){{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=1.02;u.onstart=()=>mute(true);u.onend=u.onerror=()=>{{setTimeout(()=>mute(false),400);setTimeout(()=>{{try{{parent.document.querySelectorAll('.gj').forEach(e=>e.classList.add('bye'))}}catch(e){{}}}},700)}};speechSynthesis.speak(u);}}
 b.onclick=say; try{{say();}}catch(e){{}} // {key}
 </script>""", height=46)
