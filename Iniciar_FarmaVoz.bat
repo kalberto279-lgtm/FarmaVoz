@@ -1,6 +1,9 @@
 @echo off
 title FarmaVoz - no cierres esta ventana mientras uses la app
 cd /d "%~dp0"
+rem Si FarmaVoz ya está abierta, solo abre el navegador y termina (evita el error de puerto ocupado).
+powershell -NoProfile -Command "try{if((Invoke-WebRequest http://localhost:8501/_stcore/health -UseBasicParsing -TimeoutSec 2).Content -eq 'ok'){exit 0}}catch{};exit 1"
+if %errorlevel%==0 (start "" http://localhost:8501 & exit /b)
 echo.
 echo   Iniciando FarmaVoz... el navegador se abrira solo en unos segundos.
 echo   Para apagar la app, cierra esta ventana.
