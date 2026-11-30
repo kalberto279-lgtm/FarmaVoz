@@ -19,10 +19,20 @@ medicamento, qué lotes están por vencer o cuánto se vendió hoy. **Penguin Lo
 persona pulsa el micrófono, dice lo que necesita («¿cuánto acetaminofén queda?», «¿qué vence este mes?», «algo para la
 fiebre») y la aplicación busca al instante en el inventario, las ventas y los clientes, y responde en pantalla y en voz alta.
 
-Además administra todo lo que una farmacia necesita:
+La aplicación tiene **dos caras**:
+
+- **Tienda para clientes**: es lo primero que se abre y no pide usuario. Tiene buscador, micrófono, categorías y accesos
+  por necesidad («dolor y fiebre», «gripe y tos»…). Muestra precio, disponibilidad y una ficha con el pasillo donde está
+  el medicamento, y permite apartar un pedido para recogerlo en caja con número de turno. No muestra costos, lotes ni ventas.
+- **Panel del personal**: se entra con el botón «Personal». Incluye inventario, ventas, pedidos, clientes, estadísticas,
+  pronóstico y reportes.
+
+El panel del personal administra todo lo que una farmacia necesita:
 
 | Módulo | Qué hace |
 |---|---|
+| Tienda para clientes | Catálogo público con búsqueda por nombre, principio activo o síntoma, ficha con mapa de pasillos y pedido para recoger en caja |
+| Pedidos | El cajero ve los pedidos apartados desde la tienda y los cobra con un clic (misma venta FEFO y control de recetas) |
 | Inicio de sesión | Usuarios con rol (administrador o cajero) y contraseñas cifradas con PBKDF2 |
 | Asistente de voz | Micrófono → texto → búsqueda inteligente: existencias, precios, lotes, vencimientos, ventas, síntomas, clientes y proveedores |
 | Micrófono permanente | Se activa solo al entrar: «abrir inventario», «ir a ventas» o cualquier pregunta, sin tocar nada |
@@ -35,21 +45,24 @@ Además administra todo lo que una farmacia necesita:
 | Reportes | PDF de gestión generado automáticamente |
 | Base de datos | Explorador de la base SQLite con consultas de solo lectura |
 
-**Librerías y versiones**
+**Librerías: qué aporta cada una y por qué se eligió**
 
-| Librería | Versión | Para qué se usa |
-|---|---|---|
-| Python | 3.12 o superior | Lenguaje principal |
-| streamlit | 1.67.0 | Interfaz web, micrófono (`st.audio_input`) y navegación |
-| pandas | 3.1.1 | Consultas y análisis de datos |
-| numpy | 2.5.5 | Cálculo numérico y datos de demostración |
-| scikit-learn | 1.9.1 | Modelo de pronóstico de demanda |
-| plotly | 7.2.0 | Gráficas interactivas |
-| reportlab | 5.1.2 | Generación de reportes PDF |
-| SpeechRecognition | 3.18.0 | Conversión de voz a texto |
-| audioop-lts | 0.2.2 | Soporte de audio para Python 3.13+ |
-| segno | 1.6.6 | Códigos QR |
-| sqlite3 | incluida en Python | Base de datos |
+| Librería | Versión | Qué aporta | Por qué esta y no otra |
+|---|---|---|---|
+| Python | 3.12 o superior | Lenguaje principal | Lo exige la materia y tiene librerías maduras para datos, web y voz |
+| streamlit | 1.67.0 | Interfaz web completa: tienda, panel del personal, micrófono, diálogos | Se programa solo en Python (sin HTML/JS aparte), se ve en el navegador y en el celular, y permite componentes propios como el micrófono permanente. Tkinter no corre en el celular, y Flask o Django exigirían escribir todo el frontend |
+| sqlite3 | incluida en Python | Base de datos con transacciones, vistas y llaves foráneas | No necesita servidor ni instalación: es un solo archivo que se entrega con el proyecto. Para una sucursal es suficiente; MySQL o PostgreSQL agregarían configuración sin beneficio aquí |
+| pandas | 3.1.1 | Leer consultas SQL como tablas, filtrar y agrupar | Es el estándar para datos tabulares y Streamlit muestra sus tablas directamente |
+| numpy | 2.5.5 | Cálculo numérico y datos de demostración | Es la base de pandas y scikit-learn; se usa para generar 120 días de ventas realistas |
+| scikit-learn | 1.9.1 | Modelo de machine learning (regresión Ridge) que pronostica la demanda | Modelo sencillo, rápido y explicable; con pocos meses de historia, un modelo de deep learning se sobreajustaría |
+| plotly | 7.2.0 | Gráficas interactivas (zoom, tooltip) | Son interactivas en el navegador y aceptan tema oscuro; matplotlib genera imágenes estáticas |
+| reportlab | 5.1.2 | Reporte de gestión en PDF | Genera el PDF desde Python sin depender de Word ni de programas externos |
+| SpeechRecognition | 3.18.0 | Voz a texto del audio grabado | Una sola función para el reconocedor de Google, gratuito y con buen español; no requiere clave de API |
+| audioop-lts | 0.2.2 | Soporte de audio que SpeechRecognition necesita en Python 3.13+ | Python 3.13 retiró el módulo audioop; este paquete lo repone |
+| segno | 1.6.6 | Códigos QR para abrir la app en el celular | No tiene dependencias y produce SVG nítidos |
+
+En el navegador se usan además la **Web Speech API** (micrófono permanente) y la **síntesis de voz** (respuestas
+habladas). Vienen en Chrome y Edge y no requieren instalar nada.
 
 **Instalación**
 
@@ -117,4 +130,4 @@ scripts/          carga de datos demo y generación del informe
 
 **Documentación**
 
-[Informe del segundo avance (PDF)](docs/Informe_FarmaVoz.pdf) · [Manual de usuario](docs/MANUAL_USUARIO.md) · [Arquitectura y decisiones](docs/ARQUITECTURA.md)
+[Informe del segundo avance (PDF)](docs/Informe_FarmaVoz.pdf) · [Manual de usuario](docs/MANUAL_USUARIO.md) · [Arquitectura y decisiones](docs/ARQUITECTURA.md) · [Informe de diseño](docs/INFORME_DISENO.md)

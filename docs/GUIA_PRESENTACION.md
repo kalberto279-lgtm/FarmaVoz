@@ -58,8 +58,8 @@ Usuario ──voz/texto──► ui/streamlit_app.py  (interfaz, Streamlit)
 1. **El micrófono escucha** — [ui/voice.py:36](../ui/voice.py#L36). Es un componente propio (Streamlit Custom
    Components v2) con JavaScript que usa la **Web Speech API** del navegador (`webkitSpeechRecognition`) en modo
    continuo. Cuando reconoce una frase, la envía a Python con `setTriggerValue("heard", texto)`.
-2. **Python decide qué hacer** — [on_voice()](../ui/streamlit_app.py#L635). Si la frase es un comando de navegación
-   («ir a ventas») cambia de sección con [voice_target()](../ui/streamlit_app.py#L624); si no, la manda al asistente.
+2. **Python decide qué hacer** — [on_voice()](../ui/streamlit_app.py#L720). Si la frase es un comando de navegación
+   («ir a ventas») cambia de sección con [voice_target()](../ui/streamlit_app.py#L709); si no, la manda al asistente.
 3. **El asistente entiende la frase** — [ask()](../app/services/assistant.py#L140) → [_answer()](../app/services/assistant.py#L150):
    - [normalize()](../app/services/assistant.py#L57) pasa a minúsculas y quita tildes y signos («¿Cuánto?» → «cuanto»).
    - Revisa **intenciones en orden**: ayuda, crear cliente, vencidos, más vendidos, ventas, proveedores, clientes,
@@ -68,7 +68,7 @@ Usuario ──voz/texto──► ui/streamlit_app.py  (interfaz, Streamlit)
      palabras con `difflib.SequenceMatcher` (similitud ≥ 0.8). Por eso «acetaminofem» encuentra «Acetaminofén».
 4. **Consulta la base de datos** con los servicios (inventario, ventas, clientes) y devuelve un objeto
    [Answer](../app/services/assistant.py#L45) con título, texto y tabla.
-5. **La interfaz lo muestra y lo lee** — [handle_query()](../ui/streamlit_app.py#L175) y [speak()](../ui/streamlit_app.py#L181),
+5. **La interfaz lo muestra y lo lee** — [handle_query()](../ui/streamlit_app.py#L173) y [speak()](../ui/voice.py#L109),
    que usa la síntesis de voz del navegador. Mientras habla, el micrófono ignora lo que oye para no responderse a sí mismo.
 6. Cada consulta se guarda en la tabla `voice_queries` (historial).
 
@@ -141,9 +141,9 @@ coincidencia difusa. Es rápido, gratis, funciona sin internet y puedo explicar 
 - Cada vez que el usuario toca algo, Streamlit **vuelve a ejecutar el script de arriba abajo** (*rerun*).
 - Lo que debe sobrevivir entre ejecuciones se guarda en `st.session_state` (usuario conectado, carrito, historial del chat).
 - La conexión a la base se abre una sola vez gracias a `@st.cache_resource` ([get_db()](../ui/streamlit_app.py#L37)).
-- La navegación es un diccionario de páginas ([PAGES](../ui/streamlit_app.py#L657)); los roles filtran cuáles ve cada
-  usuario en [allowed_pages()](../ui/streamlit_app.py#L687).
-- Si no hay sesión, se muestra el login y `st.stop()` corta el resto ([línea 714](../ui/streamlit_app.py#L714)).
+- La navegación es un diccionario de páginas ([PAGES](../ui/streamlit_app.py#L742)); los roles filtran cuáles ve cada
+  usuario en [allowed_pages()](../ui/streamlit_app.py#L774).
+- Si no hay sesión, se muestra la tienda para clientes (o el login, si se pulsó «Personal») y `st.stop()` corta el resto ([línea 801](../ui/streamlit_app.py#L801)).
 
 ---
 

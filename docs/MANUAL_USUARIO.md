@@ -5,11 +5,25 @@
 En Windows, doble clic en `Iniciar_FarmaVoz.bat` (no cierres la ventana negra mientras uses la app). También puedes activar el entorno virtual y ejecutar `streamlit run ui/streamlit_app.py`. Se abre en el navegador. Verás una breve
 animación de entrada y luego la pantalla de inicio de sesión.
 
-**Iniciar sesión**
+**Tienda para clientes**
 
-Escribe tu usuario y contraseña y pulsa **Entrar**. El administrador (lappland / texas) ve todas las secciones; el
-cajero (cajero / cajero123) ve Inicio, Asistente de voz, Inventario, Ventas y Clientes. Para salir, usa **Cerrar sesión** en
-la barra lateral.
+Es la pantalla que se abre al iniciar la aplicación. No pide usuario.
+
+1. Busca escribiendo en la barra superior o **dilo en voz alta** con el micrófono de la esquina inferior derecha:
+   «acetaminofén», «algo para la tos», «cuánto cuesta la loratadina».
+2. También puedes tocar una categoría o una tarjeta de **¿Cuál es tu necesidad?**
+3. **Ver** abre la ficha: precio, disponibilidad, si requiere receta, cómo tomarlo, efectos, recomendaciones,
+   equivalentes y el **mapa con el pasillo** donde está. Si lo pediste por voz, la ficha se lee en voz alta.
+4. **Agregar** (o decir «agrega acetaminofén») lo pone en **Mi pedido**. Abre *Mi pedido*, escribe tu nombre y pulsa
+   **Apartar y recoger en caja**. Recibes un número de turno (ej. PL-0007). Si el pedido lleva medicamentos con receta,
+   preséntala en caja.
+5. **Sucursal** muestra el horario y la categoría de cada pasillo.
+
+**Iniciar sesión (personal)**
+
+En la tienda pulsa **Personal** (o di «acceso personal»). Escribe tu usuario y contraseña y pulsa **Entrar**. El administrador (lappland / texas) ve todas las secciones; el
+cajero (cajero / cajero123) ve Inicio, Asistente de voz, Inventario, Ventas, Pedidos y Clientes. Para salir, usa **Cerrar sesión** en
+la barra lateral; al salir vuelves a la tienda.
 
 **Secciones**
 
@@ -19,6 +33,7 @@ la barra lateral.
 | Asistente de voz | Pulsa el micrófono, habla y vuelve a pulsar. La respuesta aparece y se lee en voz alta (puedes apagarlo con «Responder en voz alta»). También puedes escribir o tocar un ejemplo. |
 | Inventario | *Catálogo*: busca por nombre, principio activo o código, y filtra por categoría o receta. *Lotes y vencimientos*: lotes por vencer y vencidos (el administrador puede darlos de baja). *Ingresar lote*: registra una compra con su número de lote y fecha de vencimiento. *Nuevo medicamento* y *Precios*. |
 | Ventas | Elige el cliente, el medicamento y la cantidad → *Agregar al ticket*. Si el ticket lleva medicamentos con receta, escribe el número de receta. Pulsa *Cobrar venta*: el sistema descuenta primero el lote que vence antes. |
+| Pedidos | Pedidos apartados desde la tienda. Si llevan medicamentos con receta, escribe el número de receta. *Cobrar y entregar* registra la venta; *Cancelar pedido* lo anula. Abajo está el historial. |
 | Clientes | Cartera de clientes, registro de nuevos y su historial de compras. |
 | Proveedores | Lista de laboratorios y distribuidoras, y registro de nuevos. |
 | Panel | Elige el periodo: ingresos, utilidad, medicamentos estrella, categorías y horas pico. |
