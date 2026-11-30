@@ -433,7 +433,8 @@ def render(db) -> None:
     if msg := st.session_state.pop("sf_flash", None):
         st.toast(msg, icon=":material/shopping_cart:")
     if say := st.session_state.pop("sf_say", None):
-        with st.container(key="sf_tts", height=1, border=False):  # lee el resumen sin ocupar espacio
+        theme.speech_bubble(say, config.APP_NAME)                  # el personaje lo «dice» en la esquina
+        with st.container(key="sf_tts", height=1, border=False):  # y se lee en voz alta sin ocupar espacio
             voice.speak(say, say, "Escuchar")
     if ticket := st.session_state.get("sf_ticket"):
         code, rx = ticket

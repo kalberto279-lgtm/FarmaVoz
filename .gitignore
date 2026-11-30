@@ -8,3 +8,6 @@ music/*
 .env
 .idea/
 .vscode/
+
+# Imagen de personaje con derechos de autor: solo local, no se publica en el repositorio.
+ui/assets/gojo.*

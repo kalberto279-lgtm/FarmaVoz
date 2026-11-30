@@ -282,6 +282,9 @@ def page_assistant(db):
             render_ficha(db, ans.product_id, key=f"chat_{hour}_{len(chat)}")
         if ans.table is not None and len(ans.table):
             st.dataframe(ans.table, hide_index=True, width="stretch", column_config=product_columns())
+        if n == 0 and st.session_state.get("bubble_shown") != (hour, text, len(chat)):
+            st.session_state.bubble_shown = (hour, text, len(chat))   # solo con cada respuesta nueva
+            theme.speech_bubble(f"{ans.title}. {ans.text}", config.APP_NAME)
         if n == 0 and voice_on:
             speak(ans.text, f"{hour}{text}")
         if n == 0 and len(chat) > 1:

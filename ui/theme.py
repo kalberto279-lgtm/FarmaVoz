@@ -667,3 +667,39 @@ def login_art(name: str, tagline: str) -> None:
     st.markdown(f'<div class="login-art">{crosses}<div class="logo">{logo_html()}</div>'
                 f'<h1>{_esc(name)}</h1><p>{_esc(tagline)}. Inventario, ventas y clientes de tu farmacia, '
                 f'al alcance de una pregunta.</p>{feats}</div>', unsafe_allow_html=True)
+
+
+BUBBLE_CSS = """<style>
+.gj { position:fixed; left:22px; bottom:24px; z-index:998; display:flex; align-items:center; pointer-events:none;
+  max-width:min(600px, calc(100vw - 340px)); animation:gjin .55s cubic-bezier(.22,1,.36,1) both, gjout .6s ease 16s forwards; }
+.gj .av { position:relative; z-index:3; flex:none; width:92px; height:92px; border-radius:50%; overflow:hidden; background:#fff;
+  border:5px solid #4a4a4a; box-shadow:0 0 0 3px #111, inset 0 0 0 2px #777, 0 10px 26px rgba(0,0,0,.6); }
+.gj .av img { width:100%; height:100%; object-fit:cover; object-position:42% 30%; }
+.gj .av.fallback { display:grid; place-items:center; background:#1456DC; color:#fff; font-weight:800; font-size:1.6rem; }
+.gj .bx { position:relative; margin-left:-18px; filter:drop-shadow(0 10px 22px rgba(0,0,0,.55)); }
+.gj .under { position:absolute; left:34px; right:-14px; top:14px; bottom:-10px; background:linear-gradient(#9a9a9a,#5e5e5e);
+  clip-path:polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 0); clip-path:polygon(0 30%, 92% 30%, 100% 100%, 4% 100%); }
+.gj .bar { position:relative; padding:13px 46px 14px 32px; color:#F4F4F4; font-size:.95rem; line-height:1.3; font-weight:600;
+  background:linear-gradient(180deg,#262626 0%,#070707 55%,#000 100%); clip-path:polygon(0 0, 100% 0, 93% 100%, 0 100%);
+  border-top:2px solid #3a3a3a; }
+.gj .bar::before { content:""; position:absolute; right:58px; top:0; width:70px; height:16px;
+  background:repeating-linear-gradient(115deg, rgba(255,255,255,.28) 0 6px, transparent 6px 14px); }
+.gj .bar small { display:block; font-size:.68rem; letter-spacing:.14em; text-transform:uppercase; color:#7FB8FF; font-weight:800; }
+.gj .bar span { display:block; animation:gjtext .9s ease .25s both; }
+@keyframes gjin { from { opacity:0; transform:translateX(-40px) scale(.96) } to { opacity:1; transform:none } }
+@keyframes gjout { to { opacity:0; transform:translateY(16px) } }
+@keyframes gjtext { from { opacity:0; clip-path:inset(0 100% 0 0) } to { opacity:1; clip-path:inset(0 0 0 0) } }
+@media (max-width:760px) { .gj { left:10px; right:10px; bottom:96px; max-width:none; } .gj .av { width:70px; height:70px; } }
+@media (prefers-reduced-motion: reduce) { .gj, .gj .bar span { animation:gjout .6s ease 16s forwards; } }
+</style>"""
+
+
+def speech_bubble(text: str, name: str = "Asistente", limit: int = 220) -> None:
+    """Personaje en la esquina que «dice» la respuesta dentro de un globo (ui/assets/gojo.jpg si existe)."""
+    uri = _asset_uri("gojo")
+    avatar = (f'<div class="av"><img src="{uri}" alt="Asistente"></div>' if uri
+              else f'<div class="av fallback">{logo_html()}</div>')
+    short = text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + "…"
+    st.markdown(f'{BUBBLE_CSS}<div class="gj" role="status" aria-live="polite">{avatar}<div class="bx"><div class="under"></div>'
+                f'<div class="bar"><small>{_esc(name)}</small><span>{_esc(short)}</span></div></div></div>',
+                unsafe_allow_html=True)
