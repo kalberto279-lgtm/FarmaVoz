@@ -165,6 +165,16 @@ def close_product() -> None:
     st.session_state.pop("sf_pid", None)
 
 
+def make_on_search(db):
+    def on_search() -> None:
+        """Búsqueda escrita: el asistente también resume lo encontrado en el globo (sin leerlo en voz alta)."""
+        close_product()
+        st.session_state.sf_limit = PAGE_SIZE
+        if text := (st.session_state.get("sf_q") or "").strip():
+            st.session_state.sf_note = store.describe(store.search(db, text), text)
+    return on_search
+
+
 def add_to_cart(pid: int, qty: int = 1) -> None:
     c = cart()
     c[int(pid)] = c.get(int(pid), 0) + int(qty)
@@ -205,10 +215,7 @@ def make_on_heard(db):
         st.session_state.sf_q = text
         st.session_state.sf_cat = "Todas"
         st.session_state.sf_limit = PAGE_SIZE
-        n = len(store.search(db, text))
-        st.session_state.sf_say = (f"Encontré {n} opciones. Toca «Ver» en la que te interese." if n > 1 else
-                                   "Encontré una opción. Toca «Ver» para conocerla." if n == 1 else
-                                   "No encontré ese medicamento. Prueba con otro nombre.")
+        st.session_state.sf_say = store.describe(store.search(db, text), text)
     return on_heard
 
 
@@ -220,7 +227,7 @@ def header(db) -> None:
         c_brand.markdown(f'<div class="sf-brand"><div class="lg">{theme.logo_html()}</div><div>'
                          f'<b>{theme._esc(config.APP_NAME)}</b><small>Farmacia</small></div></div>',
                          unsafe_allow_html=True)
-        c_search.text_input("Buscar", key="sf_q", label_visibility="collapsed", on_change=close_product, icon=":material/search:",
+        c_search.text_input("Buscar", key="sf_q", label_visibility="collapsed", on_change=make_on_search(db), icon=":material/search:",
                             placeholder="Busca un medicamento, principio activo o síntoma")
         with c_branch.popover("Sucursal", icon=":material/storefront:", width="stretch"):
             st.markdown("**Penguin Logistics · Sucursal central**  \nLunes a sábado 7:00 a. m. – 9:00 p. m.  \n"
@@ -432,6 +439,8 @@ def render(db) -> None:
         st.pills("Categorías", cats, key="sf_cat", label_visibility="collapsed", on_change=close_product)
     if msg := st.session_state.pop("sf_flash", None):
         st.toast(msg, icon=":material/shopping_cart:")
+    if note := st.session_state.pop("sf_note", None):
+        theme.speech_bubble(note, config.APP_NAME)
     if say := st.session_state.pop("sf_say", None):
         theme.speech_bubble(say, config.APP_NAME)                  # el personaje lo «dice» en la esquina
         with st.container(key="sf_tts", height=1, border=False):  # y se lee en voz alta sin ocupar espacio

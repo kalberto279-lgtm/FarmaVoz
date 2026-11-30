@@ -269,6 +269,17 @@ class StoreTests(BaseCase):
         self.assertEqual(list(store.search(self.db, "jarabe para la tos")["id"]), [syrup])
         self.assertEqual(len(store.search(self.db, "quiero algo para la tos")), 2)
 
+    def test_describe_informs_without_choosing(self):
+        many = store.search(self.db, "dolor fiebre amoxicilina infeccion")
+        one = store.search(self.db, "amoxicilina")
+        self.assertIn("Amoxicilina 500 mg a $7.00", store.describe(one, "amoxicilina"))
+        self.assertIn("Requiere receta", store.describe(one, "amoxicilina"))
+        self.assertIn("No encontré", store.describe(store.search(self.db, "zzzz"), "zzzz"))
+        all_ = store.public_catalog(self.db)
+        text = store.describe(all_, "medicinas")
+        self.assertIn("La más económica es Acetaminofén 500 mg a $2.50", text)
+        self.assertIn("Toca «Ver»", text)
+
     def test_order_flow_creates_sale(self):
         code = store.create_order(self.db, {self.pid: 3}, "Ana López", "7777-8888")
         self.assertTrue(code.startswith("PL-"))

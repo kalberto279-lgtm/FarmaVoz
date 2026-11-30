@@ -672,7 +672,7 @@ def login_art(name: str, tagline: str) -> None:
 
 BUBBLE_CSS = """<style>
 .gj { position:fixed; left:18px; bottom:20px; z-index:998; display:flex; align-items:center; pointer-events:none;
-  max-width:min(430px, calc(100vw - 340px)); animation:gjin .55s cubic-bezier(.22,1,.36,1) both, gjout .6s ease var(--gj-hide, 12s) forwards; }
+  max-width:min(500px, calc(100vw - 340px)); animation:gjin .55s cubic-bezier(.22,1,.36,1) both, gjout .6s ease var(--gj-hide, 12s) forwards; }
 .gj.bye { animation:gjout .5s ease forwards !important; }
 .gj .av { position:relative; z-index:3; flex:none; width:62px; height:62px; border-radius:50%; overflow:hidden; background:#fff;
   border:4px solid #4a4a4a; box-shadow:0 0 0 3px #111, inset 0 0 0 2px #777, 0 10px 26px rgba(0,0,0,.6); }
@@ -696,7 +696,7 @@ BUBBLE_CSS = """<style>
 </style>"""
 
 
-def speech_bubble(text: str, name: str = "Asistente", limit: int = 140) -> None:
+def speech_bubble(text: str, name: str = "Asistente", limit: int = 320) -> None:
     """Personaje en la esquina que «dice» la respuesta dentro de un globo (ui/assets/penguin.jpg si existe)."""
     uri = _asset_uri("penguin")
     avatar = (f'<div class="av"><img src="{uri}" alt="Asistente"></div>' if uri

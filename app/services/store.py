@@ -66,6 +66,45 @@ def search(conn, text: str = "", category: str | None = None) -> pd.DataFrame:
     return df.sort_values(["available", "name"], ascending=[False, True])
 
 
+def _aisles(locations) -> str:
+    nums = sorted({loc.split()[1] for loc in locations if loc.startswith("Pasillo")}, key=int)
+    if not nums:
+        return ""
+    if len(nums) == 1:
+        return f"en el pasillo {nums[0]}"
+    return f"en los pasillos {', '.join(nums[:-1])} y {nums[-1]}"
+
+
+def _short(name: str) -> str:
+    return name.split(" · ")[0]   # sin el laboratorio, para que se entienda al oírlo
+
+
+def describe(df: pd.DataFrame, text: str) -> str:
+    """Respuesta hablada del asistente para una búsqueda: informa sin elegir por el cliente."""
+    q = (text or "").strip()
+    if df.empty:
+        return f"No encontré «{q}». Prueba con otro nombre o dime qué sientes, por ejemplo «algo para la tos»."
+    avail = df[df["available"]]
+    rx = int(df["requires_prescription"].sum())
+    rx_txt = (" Requiere receta." if rx else "") if len(df) == 1 else \
+        (" Todas requieren receta." if rx == len(df) else f" {rx} de ellas requieren receta." if rx > 1 else " Una requiere receta." if rx == 1 else "")
+    if len(df) == 1:
+        r = df.iloc[0]
+        where = r["location"] or "en caja"
+        state = f"disponible en {where}" if r["available"] else "agotado por ahora"
+        return f"Tengo {_short(r['name'])} a ${r['price']:.2f}, {state}.{rx_txt} Toca «Ver» para saber cómo se toma."
+    if avail.empty:
+        return f"Encontré {len(df)} opciones para «{q}», pero ahora están agotadas. Pregunta en caja por alternativas."
+    cheap = avail.loc[avail["price"].idxmin()]
+    aisles = _aisles(avail["location"])
+    count = "todas disponibles" if len(avail) == len(df) else f"{len(avail)} disponibles"
+    lo, hi = avail["price"].min(), avail["price"].max()
+    prices = f" Los precios van de ${lo:.2f} a ${hi:.2f}." if hi > lo else ""
+    return (f"Encontré {len(df)} opciones para «{q}», {count}{' ' + aisles if aisles else ''}.{prices} "
+            f"La más económica es {_short(cheap['name'])} a ${cheap['price']:.2f}.{rx_txt} "
+            f"Toca «Ver» en la que te interese para ver cómo se toma y sus efectos.")
+
+
 def best_match(conn, text: str) -> int | None:
     """El medicamento concreto que el cliente nombró (para abrir su ficha), o None si pidió algo general."""
     q = assistant.normalize(text)
