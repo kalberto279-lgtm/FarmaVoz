@@ -109,7 +109,7 @@ Decisiones visuales:
 - **Voz siempre a mano**: el micrófono flota en la esquina, como el botón de chat de una tienda en línea.
 - **Imágenes propias**: cada medicamento tiene un dibujo según su presentación y el color de su categoría; no se usan
   fotos de marcas reales.
-- **Ficha compacta**: ventana mediana con foto, precio y pasillo arriba, y el detalle en pestañas.
+- **Página de producto**: galería a la izquierda (imagen principal, «para qué sirve», ficha rápida y mapa del pasillo) y a la derecha precio, compra y secciones desplegables, como en una tienda en línea.
 - **Pedido sin cuenta**: solo se pide nombre y, opcionalmente, teléfono, para no frenar al cliente.
 
 **8. Flujos principales**

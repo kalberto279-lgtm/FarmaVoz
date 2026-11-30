@@ -4,13 +4,16 @@ Lo que ve quien llega a la farmacia: buscador, micrófono, categorías, accesos 
 catálogo con precio y disponibilidad, ficha con la ubicación en la tienda y pedido para recoger en caja.
 No muestra costos, lotes, ventas ni existencias exactas: eso queda en el panel del personal.
 """
+import re
+
+import pandas as pd
 import streamlit as st
 
 from app import config
 from app.exceptions import FarmaVozError
 from app.services import assistant, inventory, store
 from ui import theme, voice
-from ui.product_art import banner_art, product_svg
+from ui.product_art import banner_art, gallery_html, product_svg
 
 PAGE_SIZE = 12
 STAFF_WORDS = ("acceso personal", "iniciar sesion", "soy empleado", "modo personal")
@@ -70,6 +73,39 @@ CSS = """<style>
 .store.mini { margin-top:12px; padding:8px; gap:4px; border-radius:12px; }
 .store.mini .ais { height:30px; align-items:center; padding:0; font-size:.68rem; border-radius:6px; }
 .sf-where { font-size:.85rem; color:#8FA6C6; margin:6px 0 4px; } .sf-where b { color:#7FB8FF; }
+.st-key-sf_tts2 { display:none; }
+.sf-crumb { color:#8FA6C6; font-size:.9rem; margin:2px 0 14px; } .sf-crumb b { color:#EAF2FF; }
+.sf-gal .g-main { position:relative; display:flex; justify-content:center; align-items:center; height:420px; border-radius:22px;
+  background:radial-gradient(circle at 50% 45%,rgba(127,184,255,.16),rgba(5,11,24,.95) 70%); border:1px solid rgba(76,155,255,.18); }
+.sf-gal .g-main svg.pa { width:340px; height:340px; filter:drop-shadow(0 24px 30px rgba(0,0,0,.55)); }
+.sf-gal .seal { position:absolute; top:18px; left:18px; width:104px; height:104px; animation:sfspin 24s linear infinite; }
+@keyframes sfspin { to { transform:rotate(360deg) } }
+.sf-gal .g-row { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:10px; }
+.sf-gal .g-tile { position:relative; height:210px; border-radius:18px; overflow:hidden; border:1px solid rgba(76,155,255,.18);
+  background:#050B18; padding:12px; }
+.sf-gal .promo .rot { position:absolute; right:-36px; top:-10px; transform:rotate(-24deg); opacity:.95; }
+.sf-gal .promo .cap { position:absolute; left:12px; bottom:12px; right:12px; color:#fff; font-weight:800; font-size:.92rem; line-height:1.2; }
+.sf-gal .promo .cap small { display:block; font-size:.66rem; letter-spacing:.12em; text-transform:uppercase; opacity:.8; }
+.sf-gal .ttl { font-size:.72rem; letter-spacing:.12em; text-transform:uppercase; color:#7FB8FF; font-weight:800; margin-bottom:8px; }
+.sf-gal .fact { display:flex; gap:8px; align-items:flex-start; margin:5px 0; font-size:.78rem; color:#EAF2FF; line-height:1.2; }
+.sf-gal .fact i { width:8px; height:8px; border-radius:50%; margin-top:4px; flex:none; }
+.sf-gal .fact small { display:block; color:#8FA6C6; font-size:.64rem; }
+.sf-gal .where .store.mini { margin:0; } .sf-gal .where .ais.on { background:var(--c); box-shadow:0 0 16px var(--c); }
+.sf-gal .where .loc { margin-top:8px; font-size:.8rem; font-weight:700; color:#EAF2FF; }
+.sf-pp .badges { display:flex; flex-wrap:wrap; gap:6px; }
+.sf-pp .b { padding:3px 10px; border-radius:6px; font-size:.8rem; font-weight:800; }
+.sf-pp .b.new { background:#F7E733; color:#111; } .sf-pp .b.out { background:#E24D8B; color:#fff; }
+.sf-pp .b.rx { background:rgba(210,142,5,.22); color:#F7C35B; } .sf-pp .b.save { background:#2276E9; color:#fff; }
+.sf-pp h1 { font-size:2.1rem; line-height:1.15; font-weight:800; color:#EAF2FF; margin:12px 0 8px; padding:0; }
+.sf-pp .meta { font-size:.85rem; color:#B9C8DE; } .sf-pp .meta i { color:#3B4A63; margin:0 6px; font-style:normal; }
+.sf-pp .pbox { margin:18px 0 12px; padding:20px; border-radius:14px; border:1px solid rgba(76,155,255,.28);
+  background:rgba(5,11,24,.7); text-align:center; }
+.sf-pp .pbox small { color:#8FA6C6; margin-right:10px; } .sf-pp .pbox b { font-size:2.3rem; color:#fff; }
+.sf-pp .pick { display:flex; gap:10px; align-items:center; font-weight:700; color:#5BE37A; margin-bottom:6px; }
+.sf-pp .pick span svg { width:22px; height:22px; }
+[data-testid="stExpander"] summary p { font-weight:800; letter-spacing:.04em; }
+@media (max-width:760px) { .sf-gal .g-row { grid-template-columns:1fr } .sf-gal .g-main { height:320px } .sf-pp h1 { font-size:1.6rem } }
+@media (prefers-reduced-motion: reduce) { .sf-gal .seal { animation:none } }
 .sf-card .cat { font-size:.7rem; letter-spacing:.1em; text-transform:uppercase; color:#7FB8FF; font-weight:700; }
 .sf-card h4 { margin:6px 0 2px; font-size:1.02rem; color:#EAF2FF; line-height:1.25; }
 .sf-card .sub { color:#8FA6C6; font-size:.8rem; min-height:34px; }
@@ -120,7 +156,13 @@ def cart() -> dict:
 
 # ── Callbacks ─────────────────────────────────────────────────────────────
 def open_ficha(pid: int) -> None:
-    st.session_state.sf_open = int(pid)
+    """Abre la página del producto (y vuelve arriba de la página)."""
+    st.session_state.sf_pid = int(pid)
+    st.session_state.sf_scroll = True
+
+
+def close_product() -> None:
+    st.session_state.pop("sf_pid", None)
 
 
 def add_to_cart(pid: int, qty: int = 1) -> None:
@@ -134,6 +176,7 @@ def remove_from_cart(pid: int) -> None:
 
 
 def pick_need(query: str) -> None:
+    close_product()
     st.session_state.sf_q = query
     st.session_state.sf_cat = "Todas"
     st.session_state.sf_limit = PAGE_SIZE
@@ -158,6 +201,7 @@ def make_on_heard(db):
             go_staff()
             return
         # La voz solo busca: muestra las opciones y la persona elige cuál quiere (no se selecciona nada sola).
+        close_product()
         st.session_state.sf_q = text
         st.session_state.sf_cat = "Todas"
         st.session_state.sf_limit = PAGE_SIZE
@@ -176,7 +220,7 @@ def header(db) -> None:
         c_brand.markdown(f'<div class="sf-brand"><div class="lg">{theme.logo_html()}</div><div>'
                          f'<b>{theme._esc(config.APP_NAME)}</b><small>Farmacia</small></div></div>',
                          unsafe_allow_html=True)
-        c_search.text_input("Buscar", key="sf_q", label_visibility="collapsed", icon=":material/search:",
+        c_search.text_input("Buscar", key="sf_q", label_visibility="collapsed", on_change=close_product, icon=":material/search:",
                             placeholder="Busca un medicamento, principio activo o síntoma")
         with c_branch.popover("Sucursal", icon=":material/storefront:", width="stretch"):
             st.markdown("**Penguin Logistics · Sucursal central**  \nLunes a sábado 7:00 a. m. – 9:00 p. m.  \n"
@@ -287,44 +331,83 @@ def results(db) -> None:
         mid.button(f"Ver más ({len(df) - limit})", icon=":material/expand_more:", on_click=more, width="stretch")
 
 
-@st.dialog("Ficha del medicamento", width="medium")
-def ficha(db, pid: int) -> None:
-    """Ventana compacta: foto, precio y lo esencial arriba; el detalle en pestañas."""
+STRENGTH = re.compile(r"\d+(?:[.,]\d+)?\s?(?:mg|mcg|g|ml|UI|%)", re.I)
+
+
+def scroll_top() -> None:
+    """Sube al inicio de la página al abrir un producto (el iframe toca la ventana principal)."""
+    with st.container(key="sf_tts2", height=1, border=False):
+        st.iframe("<script>try{const d=parent.document;(d.querySelector('[data-testid=\"stMain\"]')||d.scrollingElement)"
+                  ".scrollTo({top:0,behavior:'smooth'});parent.scrollTo(0,0)}catch(e){}</script>", height=1)
+
+
+def product_page(db, pid: int) -> None:
+    """Página del medicamento: galería a la izquierda; precio, compra y secciones a la derecha."""
     p = inventory.get_product(db, pid)
     info = inventory.drug_info(db, p["active_ingredient"]) or {}
     aisle = int(p["location"].split()[1]) if p["location"].startswith("Pasillo") else 0
     available = p["stock"] > 0
-    status = ('<span class="sf-pill ok">Disponible</span>' if available else '<span class="sf-pill no">Agotado</span>')
-    rx = '<span class="sf-pill rx">Requiere receta</span>' if p["requires_prescription"] else ""
-    cells = "".join(f'<div class="ais{" on" if i == aisle else ""}">{i}</div>' for i in range(1, 10))
-    st.markdown(f'<div class="sf-fi"><div class="pic">{product_svg(p["name"], p["presentation"], p["category"], 120)}</div>'
-                f'<div><h3>{theme._esc(p["name"])}</h3><div class="sub">{theme._esc(p["active_ingredient"])} · '
-                f'{theme._esc(p["presentation"])}</div><div class="price">{money(p["price"])}</div>{status}{rx}</div></div>'
-                f'<div class="store mini">{cells}</div><div class="sf-where">Pasillo resaltado: '
-                f'<b>{theme._esc(p["location"] or "pregunta en caja")}</b></div>', unsafe_allow_html=True)
-    use, alt = st.tabs(["Cómo usarlo", "Equivalentes"])
-    with use:
-        st.markdown(f"**Para qué sirve:** {p['indication']}  \n"
-                    f"**Cómo tomarlo:** {info.get('how_to_take', 'Consulta al farmacéutico.')}  \n"
-                    f"**Efectos posibles:** {info.get('side_effects', '—')}  \n"
-                    f"**Recomendaciones:** {info.get('recommendations', '—')}  \n"
-                    f"**¿Lo recetan los médicos?:** {info.get('medical_use', '—')}")
+    eq = inventory.equivalents(db, pid)
+    cheaper = eq[(eq["price"] < p["price"]) & (eq["stock"] > 0)] if len(eq) else eq
+    st.button("Volver a la tienda", icon=":material/arrow_back:", on_click=close_product, key="sf_back")
+    st.markdown(f'<div class="sf-crumb">Inicio / {theme._esc(p["category"])} / <b>{theme._esc(p["name"])}</b></div>',
+                unsafe_allow_html=True)
+    left, right = st.columns([1.05, 1], gap="large")
+    with left:
+        st.markdown(gallery_html(p["name"], p["presentation"], p["category"], p["indication"], p["active_ingredient"],
+                                 aisle, p["location"], bool(p["requires_prescription"])), unsafe_allow_html=True)
+    with right:
+        badges = ['<span class="b new">Disponible</span>' if available else '<span class="b out">Agotado</span>']
+        if p["requires_prescription"]:
+            badges.append('<span class="b rx">Requiere receta</span>')
+        if len(cheaper):
+            badges.append(f'<span class="b save">Equivalente desde {money(cheaper["price"].min())}</span>')
+        lab = p["supplier"] or "—"
+        st.markdown(f'<div class="sf-pp"><div class="badges">{"".join(badges)}</div>'
+                    f'<h1>{theme._esc(p["name"])}</h1>'
+                    f'<div class="meta">Categoría: <u>{theme._esc(p["category"])}</u> <i>|</i> Principio activo: '
+                    f'<u>{theme._esc(p["active_ingredient"])}</u> <i>|</i> Laboratorio: <u>{theme._esc(lab)}</u></div>'
+                    f'<div class="pbox"><small>Precio</small><b>{money(p["price"])}</b></div>'
+                    f'<div class="pick"><span>{theme.icon("box", "#5BE37A")}</span>Recógelo en tienda · '
+                    f'{theme._esc(p["location"] or "pregunta en caja")}</div></div>', unsafe_allow_html=True)
+        a, b = st.columns([1, 2], vertical_alignment="bottom")
+        a.number_input("Cantidad", 1, max(1, int(p["stock"])), 1, disabled=not available, key=f"sf_qty_{pid}")
+        b.button("Agregar", type="primary", icon=":material/add_shopping_cart:", width="stretch", disabled=not available,
+                 key=f"sf_buy_{pid}", on_click=lambda: add_to_cart(pid, st.session_state[f"sf_qty_{pid}"]))
+        strength = STRENGTH.search(p["name"] + " " + p["presentation"])
+        with st.expander("FÓRMULA", expanded=True):
+            st.table(pd.DataFrame({"Nombre ingrediente": [p["active_ingredient"]],
+                                   "Cantidad": [strength.group(0) if strength else "Ver empaque"]}), hide_index=True)
+        with st.expander("BENEFICIOS", expanded=True):
+            st.write(f"{p['indication']}. {info.get('medical_use', '')}".strip())
+        with st.expander("FORMAS DE USO", expanded=True):
+            st.write(info.get("how_to_take", "Consulta al farmacéutico."))
+        with st.expander("EFECTOS POSIBLES"):
+            st.write(info.get("side_effects", "—"))
+        with st.expander("RECOMENDACIONES"):
+            st.write(info.get("recommendations", "—"))
+        with st.expander("DESCRIPCIÓN"):
+            st.write(f"{p['name']} · {p['presentation']}. Categoría {p['category'].lower()}. "
+                     f"Lo encuentras en {p['location'] or 'caja'}.")
         st.caption(assistant.DISCLAIMER)
-    with alt:
-        eq = inventory.equivalents(db, pid)
-        if len(eq):
-            eq = eq.assign(available=eq["stock"].map(lambda s: "Sí" if s > 0 else "No"))
-            st.dataframe(eq[["name", "relation", "price", "available"]], hide_index=True, width="stretch", height=210,
-                         column_config={"name": "Medicamento", "relation": "Relación", "available": "Hay",
-                                        "price": st.column_config.NumberColumn("Precio", format="$%.2f")})
-        else:
-            st.caption("No hay equivalentes registrados.")
-    a, b = st.columns([1, 2], vertical_alignment="bottom")
-    qty = a.number_input("Cantidad", 1, max(1, int(p["stock"])), 1, disabled=not available)
-    if b.button("Agregar a mi pedido", type="primary", icon=":material/add_shopping_cart:", width="stretch",
-                disabled=not available):
-        add_to_cart(pid, qty)
-        st.rerun()
+    if len(eq):
+        st.markdown('<div class="sf-h">Equivalentes y alternativas</div>'
+                    '<div class="sf-sub">Mismo principio activo u opciones de la misma categoría</div>',
+                    unsafe_allow_html=True)
+        catalog = store.public_catalog(db).set_index("id")
+        ids = [i for i in ids_for_codes(db, list(eq["code"])) if i in catalog.index][:4]
+        cols = st.columns(4)
+        for col, row in zip(cols, catalog.loc[ids].reset_index().itertuples()):
+            with col:
+                product_card(row)
+
+
+def ids_for_codes(db, codes: list[str]) -> list[int]:
+    if not codes:
+        return []
+    order = {c: n for n, c in enumerate(codes)}
+    rows = db.execute(f"SELECT id, code FROM products WHERE code IN ({','.join('?' * len(codes))})", codes).fetchall()
+    return [r["id"] for r in sorted(rows, key=lambda r: order[r["code"]])]
 
 
 def footer() -> None:
@@ -346,7 +429,7 @@ def render(db) -> None:
     cats = ["Todas", *sorted(inventory.list_products(db)["category"].unique())]
     with st.container(key="sf_cats"):
         st.session_state.setdefault("sf_cat", "Todas")
-        st.pills("Categorías", cats, key="sf_cat", label_visibility="collapsed")
+        st.pills("Categorías", cats, key="sf_cat", label_visibility="collapsed", on_change=close_product)
     if msg := st.session_state.pop("sf_flash", None):
         st.toast(msg, icon=":material/shopping_cart:")
     if say := st.session_state.pop("sf_say", None):
@@ -357,10 +440,13 @@ def render(db) -> None:
         st.markdown(f'<div class="sf-ticket">Tu número de turno<b>{code}</b>Preséntalo en caja para pagar y recoger tu '
                     f'pedido.{" Lleva tu receta médica." if rx else ""}</div>', unsafe_allow_html=True)
         st.button("Listo", icon=":material/done:", on_click=lambda: st.session_state.pop("sf_ticket", None))
-    if not (st.session_state.get("sf_q") or "").strip() and (st.session_state.get("sf_cat") or "Todas") == "Todas":
-        banner()
-        needs()
-    results(db)
+    if st.session_state.pop("sf_scroll", False):
+        scroll_top()
+    if pid := st.session_state.get("sf_pid"):
+        product_page(db, pid)
+    else:
+        if not (st.session_state.get("sf_q") or "").strip() and (st.session_state.get("sf_cat") or "Todas") == "Todas":
+            banner()
+            needs()
+        results(db)
     footer()
-    if pid := st.session_state.pop("sf_open", None):
-        ficha(db, pid)

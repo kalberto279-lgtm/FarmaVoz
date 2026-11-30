@@ -113,3 +113,34 @@ def banner_art() -> str:
     parts = "".join(f'<div class="fl" style="left:{x}px;top:{y}px;animation-delay:-{d}s">'
                     f'{product_svg(n, p, c, 150)}</div>' for n, p, c, x, y, d in items)
     return f'<div class="sf-art">{parts}</div>'
+
+
+def colors(category: str) -> tuple[str, str]:
+    return CATEGORY_COLORS.get(category, ("#2276E9", "#7FB8FF"))
+
+
+def gallery_html(name: str, presentation: str, category: str, indication: str, ingredient: str,
+                 aisle: int, location: str, rx: bool) -> str:
+    """Galería de la página de producto: imagen principal y tres mosaicos ilustrados."""
+    c1, c2 = colors(category)
+    e = escape
+    seal = (f'<div class="seal" style="--c:{c1}"><svg viewBox="0 0 120 120"><defs><path id="sc" d="M60 60 m-42 0 '
+            f'a42 42 0 1 1 84 0 a42 42 0 1 1 -84 0"/></defs><circle cx="60" cy="60" r="56" fill="#fff"/>'
+            f'<circle cx="60" cy="60" r="56" fill="none" stroke="{c1}" stroke-width="3"/>'
+            f'<text font-size="11" font-weight="800" fill="{c1}" letter-spacing="1.5"><textPath href="#sc">'
+            f'PENGUIN LOGISTICS · PASILLO {aisle or "?"} ·</textPath></text><circle cx="60" cy="60" r="24" fill="{c1}"/>'
+            f'<path d="M60 47v26M47 60h26" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg></div>')
+    main = f'<div class="g-main">{seal}{product_svg(name, presentation, category, 300)}</div>'
+    promo = (f'<div class="g-tile promo" style="background:linear-gradient(150deg,{c1},#050B18 85%)">'
+             f'<div class="rot">{product_svg(name, presentation, category, 190)}</div>'
+             f'<div class="cap"><small>Para qué sirve</small>{e(indication[:70])}</div></div>')
+    facts = [("Principio activo", ingredient), ("Presentación", presentation), ("Categoría", category),
+             ("Receta", "Sí, preséntala en caja" if rx else "No necesita")]
+    rows = "".join(f'<div class="fact"><i style="background:{c1}"></i><span><small>{e(k)}</small>{e(v)}</span></div>'
+                   for k, v in facts)
+    info = f'<div class="g-tile facts" style="--c:{c2}"><div class="ttl">Ficha rápida</div>{rows}</div>'
+    cells = "".join(f'<div class="ais{" on" if i == aisle else ""}" style="{"--c:" + c1 if i == aisle else ""}">{i}</div>'
+                    for i in range(1, 10))
+    where = (f'<div class="g-tile where"><div class="ttl">Dónde está</div><div class="store mini">{cells}'
+             f'<div class="door">▲ ENTRADA · CAJA</div></div><div class="loc">{e(location or "Pregunta en caja")}</div></div>')
+    return f'<div class="sf-gal">{main}<div class="g-row">{promo}{info}{where}</div></div>'

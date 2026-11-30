@@ -13,7 +13,7 @@ Es la pantalla que se abre al iniciar la aplicación. No pide usuario.
    «acetaminofén», «jarabe para la tos», «cuánto cuesta la loratadina». La voz solo busca:
    te muestra todas las opciones y te dice cuántas encontró, y tú eliges cuál quieres.
 2. También puedes tocar una categoría o una tarjeta de **¿Cuál es tu necesidad?**
-3. **Ver** abre la ficha: precio, disponibilidad, si requiere receta, cómo tomarlo, efectos, recomendaciones,
+3. **Ver** abre la página del producto: galería de imágenes, precio, botón Agregar y secciones Fórmula, Beneficios, Formas de uso, Efectos, Recomendaciones y Descripción; además precio, disponibilidad, si requiere receta, cómo tomarlo, efectos, recomendaciones,
    equivalentes y el **mapa con el pasillo** donde está.
 4. **Agregar** lo pone en **Mi pedido**. Abre *Mi pedido*, escribe tu nombre y pulsa
    **Apartar y recoger en caja**. Recibes un número de turno (ej. PL-0007). Si el pedido lleva medicamentos con receta,
