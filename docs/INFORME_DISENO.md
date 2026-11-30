@@ -66,6 +66,7 @@ eso se prueba sin abrir la interfaz. El diagrama, el modelo de datos y las decis
 | `ui/storefront.py` | Tienda para clientes |
 | `ui/streamlit_app.py` | Panel del personal y navegación |
 | `ui/voice.py` | Micrófono permanente y respuestas habladas |
+| `ui/product_art.py` | Ilustraciones propias de cada producto en SVG (caja, frasco, tubo, inhalador, sobre) con el color de su categoría |
 | `app/services/store.py` | Catálogo público y pedidos |
 | `app/services/assistant.py` | Interpretación de frases del personal |
 | `app/services/inventory.py`, `sales.py`, `customers.py` | Reglas del negocio |
@@ -106,6 +107,9 @@ Decisiones visuales:
 - **Jerarquía**: el precio es el dato más grande de cada tarjeta; la disponibilidad y la receta van como etiquetas de color.
 - **Ubicación**: un mapa de nueve pasillos visto desde la entrada resalta el pasillo del medicamento.
 - **Voz siempre a mano**: el micrófono flota en la esquina, como el botón de chat de una tienda en línea.
+- **Imágenes propias**: cada medicamento tiene un dibujo según su presentación y el color de su categoría; no se usan
+  fotos de marcas reales.
+- **Ficha compacta**: ventana mediana con foto, precio y pasillo arriba, y el detalle en pestañas.
 - **Pedido sin cuenta**: solo se pide nombre y, opcionalmente, teléfono, para no frenar al cliente.
 
 **8. Flujos principales**

@@ -10,6 +10,7 @@ from app import config
 from app.exceptions import FarmaVozError
 from app.services import assistant, inventory, store
 from ui import theme, voice
+from ui.product_art import banner_art, product_svg
 
 PAGE_SIZE = 12
 STAFF_WORDS = ("acceso personal", "iniciar sesion", "soy empleado", "modo personal")
@@ -53,8 +54,22 @@ CSS = """<style>
   transition:transform .25s, box-shadow .25s; }
 .st-key-sf_needs button:hover { transform:translateY(-3px); box-shadow:0 10px 30px rgba(34,118,233,.35); }
 .st-key-sf_needs button [data-testid="stIconMaterial"] { font-size:1.8rem !important; color:#7FB8FF; }
-.sf-card { padding:16px 16px 6px; border-radius:18px 18px 0 0; min-height:178px;
+.sf-card { padding:16px 16px 6px; border-radius:18px 18px 0 0; min-height:300px;
   background:linear-gradient(170deg,rgba(13,27,52,.9),rgba(5,11,24,.95)); border:1px solid rgba(76,155,255,.18); border-bottom:none; }
+.sf-card .img { display:flex; justify-content:center; height:120px; margin:-4px 0 4px; }
+.sf-card .img svg { width:128px; height:128px; transition:transform .35s var(--ease, ease); }
+[class*="st-key-sf_cardbox_"]:hover .sf-card .img svg { transform:translateY(-6px) rotate(-3deg) scale(1.05); }
+.sf-art { position:absolute; right:30px; top:10px; width:440px; height:290px; }
+.sf-art .fl { position:absolute; animation:sffloat 6s ease-in-out infinite; filter:drop-shadow(0 12px 22px rgba(0,0,0,.5)); }
+@keyframes sffloat { 0%,100% { transform:translateY(0) } 50% { transform:translateY(-12px) } }
+.sf-fi { display:flex; gap:16px; align-items:center; }
+.sf-fi .pic { flex:none; width:120px; height:120px; border-radius:18px; background:rgba(34,118,233,.08); }
+.sf-fi h3 { margin:0; font-size:1.2rem; color:#EAF2FF; }
+.sf-fi .sub { color:#8FA6C6; font-size:.82rem; }
+.sf-fi .price { font-size:1.6rem; font-weight:800; color:#fff; margin:2px 0; }
+.store.mini { margin-top:12px; padding:8px; gap:4px; border-radius:12px; }
+.store.mini .ais { height:30px; align-items:center; padding:0; font-size:.68rem; border-radius:6px; }
+.sf-where { font-size:.85rem; color:#8FA6C6; margin:6px 0 4px; } .sf-where b { color:#7FB8FF; }
 .sf-card .cat { font-size:.7rem; letter-spacing:.1em; text-transform:uppercase; color:#7FB8FF; font-weight:700; }
 .sf-card h4 { margin:6px 0 2px; font-size:1.02rem; color:#EAF2FF; line-height:1.25; }
 .sf-card .sub { color:#8FA6C6; font-size:.8rem; min-height:34px; }
@@ -78,9 +93,10 @@ CSS = """<style>
   background:rgba(4,9,20,.92); border:1px solid rgba(76,155,255,.35); box-shadow:0 12px 40px rgba(0,0,0,.6),0 0 24px rgba(34,118,233,.35); }
 .sf-foot { margin-top:40px; padding:22px; border-radius:20px; border:1px solid rgba(76,155,255,.14); color:#8FA6C6; font-size:.88rem; }
 .sf-foot b { color:#EAF2FF; }
+@media (max-width:1100px) { .sf-art { display:none } }
 @media (max-width:760px) { .sf-slide { padding:26px } .sf-slide h2 { font-size:1.7rem } .sf-banner { height:250px }
   .st-key-sf_fab { width:auto; left:16px; right:16px; bottom:12px } .sf-dots { left:26px } }
-@media (prefers-reduced-motion: reduce) { .sf-slide { animation:none } .sf-slide:nth-child(3) { opacity:1 }
+@media (prefers-reduced-motion: reduce) { .sf-art .fl { animation:none } .sf-slide { animation:none } .sf-slide:nth-child(3) { opacity:1 }
   .sf-dots i::after { animation:none } }
 </style>"""
 
@@ -211,7 +227,7 @@ def banner() -> None:
              if theme.HERO_VIDEO.exists() else "")
     slides = "".join(f'<div class="sf-slide"><span class="tag">{tag}</span><h2>{title}</h2><p>{text}</p></div>'
                      for tag, title, text in SLIDES)
-    st.markdown(f'<div class="sf-banner">{video}<div class="shade"></div>{slides}'
+    st.markdown(f'<div class="sf-banner">{video}<div class="shade"></div>{banner_art()}{slides}'
                 f'<div class="sf-dots"><i></i><i></i><i></i></div></div>', unsafe_allow_html=True)
 
 
@@ -231,7 +247,8 @@ def product_card(row) -> None:
               else '<span class="sf-pill no">Agotado</span>')
     rx = '<span class="sf-pill rx">Requiere receta</span>' if row.requires_prescription else ""
     with st.container(key=f"sf_cardbox_{row.id}"):
-        st.markdown(f'<div class="sf-card"><div class="cat">{theme._esc(row.category)}</div>'
+        st.markdown(f'<div class="sf-card"><div class="img">{product_svg(row.name, row.presentation, row.category, 128)}</div>'
+                    f'<div class="cat">{theme._esc(row.category)}</div>'
                     f'<h4>{theme._esc(row.name)}</h4><div class="sub">{theme._esc(row.active_ingredient)} · '
                     f'{theme._esc(row.presentation)}</div><div class="price">{money(row.price)}</div>{status}{rx}</div>',
                     unsafe_allow_html=True)
@@ -270,47 +287,44 @@ def results(db) -> None:
         mid.button(f"Ver más ({len(df) - limit})", icon=":material/expand_more:", on_click=more, width="stretch")
 
 
-@st.dialog("Ficha del medicamento", width="large")
-def ficha(db, pid: int, speak_it: bool = False) -> None:
+@st.dialog("Ficha del medicamento", width="medium")
+def ficha(db, pid: int) -> None:
+    """Ventana compacta: foto, precio y lo esencial arriba; el detalle en pestañas."""
     p = inventory.get_product(db, pid)
     info = inventory.drug_info(db, p["active_ingredient"]) or {}
     aisle = int(p["location"].split()[1]) if p["location"].startswith("Pasillo") else 0
     available = p["stock"] > 0
-    st.markdown(f"### {theme._esc(p['name'])}")
-    st.caption(f"{p['active_ingredient']} · {p['presentation']} · {p['category']}")
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Precio", money(p["price"]))
-    c2.metric("Disponibilidad", "Disponible" if available else "Agotado")
-    c3.metric("Receta", "Sí, preséntala en caja" if p["requires_prescription"] else "No")
-    cells = "".join(f'<div class="ais{" on" if i == aisle else ""}">P{i}</div>' for i in range(1, 10))
-    st.markdown(f'<div class="store">{cells}<div class="door">▲ ENTRADA · CAJA</div></div>', unsafe_allow_html=True)
-    st.markdown(f"**Dónde está:** {p['location'] or 'Pregunta en caja'}")
-    st.markdown(f"**Para qué sirve:** {p['indication']}  \n"
-                f"**Cómo tomarlo:** {info.get('how_to_take', 'Consulta al farmacéutico.')}  \n"
-                f"**Efectos posibles:** {info.get('side_effects', '—')}  \n"
-                f"**Recomendaciones:** {info.get('recommendations', '—')}  \n"
-                f"**¿Lo recetan los médicos?:** {info.get('medical_use', '—')}")
-    st.caption(assistant.DISCLAIMER)
-    eq = inventory.equivalents(db, pid)
-    if len(eq):
-        st.markdown("**Equivalentes y alternativas**")
-        eq = eq.assign(available=eq["stock"].map(lambda s: "Disponible" if s > 0 else "Agotado"))
-        st.dataframe(eq[["name", "relation", "price", "available", "location"]], hide_index=True, width="stretch",
-                     column_config={"name": "Medicamento", "relation": "Relación", "available": "Disponibilidad",
-                                    "location": "Ubicación",
-                                    "price": st.column_config.NumberColumn("Precio", format="$%.2f")})
+    status = ('<span class="sf-pill ok">Disponible</span>' if available else '<span class="sf-pill no">Agotado</span>')
+    rx = '<span class="sf-pill rx">Requiere receta</span>' if p["requires_prescription"] else ""
+    cells = "".join(f'<div class="ais{" on" if i == aisle else ""}">{i}</div>' for i in range(1, 10))
+    st.markdown(f'<div class="sf-fi"><div class="pic">{product_svg(p["name"], p["presentation"], p["category"], 120)}</div>'
+                f'<div><h3>{theme._esc(p["name"])}</h3><div class="sub">{theme._esc(p["active_ingredient"])} · '
+                f'{theme._esc(p["presentation"])}</div><div class="price">{money(p["price"])}</div>{status}{rx}</div></div>'
+                f'<div class="store mini">{cells}</div><div class="sf-where">Pasillo resaltado: '
+                f'<b>{theme._esc(p["location"] or "pregunta en caja")}</b></div>', unsafe_allow_html=True)
+    use, alt = st.tabs(["Cómo usarlo", "Equivalentes"])
+    with use:
+        st.markdown(f"**Para qué sirve:** {p['indication']}  \n"
+                    f"**Cómo tomarlo:** {info.get('how_to_take', 'Consulta al farmacéutico.')}  \n"
+                    f"**Efectos posibles:** {info.get('side_effects', '—')}  \n"
+                    f"**Recomendaciones:** {info.get('recommendations', '—')}  \n"
+                    f"**¿Lo recetan los médicos?:** {info.get('medical_use', '—')}")
+        st.caption(assistant.DISCLAIMER)
+    with alt:
+        eq = inventory.equivalents(db, pid)
+        if len(eq):
+            eq = eq.assign(available=eq["stock"].map(lambda s: "Sí" if s > 0 else "No"))
+            st.dataframe(eq[["name", "relation", "price", "available"]], hide_index=True, width="stretch", height=210,
+                         column_config={"name": "Medicamento", "relation": "Relación", "available": "Hay",
+                                        "price": st.column_config.NumberColumn("Precio", format="$%.2f")})
+        else:
+            st.caption("No hay equivalentes registrados.")
     a, b = st.columns([1, 2], vertical_alignment="bottom")
     qty = a.number_input("Cantidad", 1, max(1, int(p["stock"])), 1, disabled=not available)
     if b.button("Agregar a mi pedido", type="primary", icon=":material/add_shopping_cart:", width="stretch",
                 disabled=not available):
         add_to_cart(pid, qty)
         st.rerun()
-    if speak_it:
-        where = p["location"] or "en caja"
-        voice.speak(f"{p['name']} cuesta {p['price']:.2f}. "
-                    f"{'Está disponible en ' + where if available else 'Por ahora está agotado'}. "
-                    f"{'Requiere receta. ' if p['requires_prescription'] else ''}"
-                    f"Cómo tomarlo: {info.get('how_to_take', 'consulta al farmacéutico')}.", f"sf{pid}", "Escuchar")
 
 
 def footer() -> None:
