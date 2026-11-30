@@ -203,11 +203,13 @@ def go_staff() -> None:
     st.session_state.staff_login = True
 
 
-def voice_add(db, qty: int, query: str) -> None:
+def voice_add(db, qty: int, query: str, context: str = "") -> None:
     """Agrega por voz si quedó claro qué medicamento es; si no, muestra imágenes de opciones para elegir."""
     st.session_state.sf_cat = "Todas"
     st.session_state.sf_limit = PAGE_SIZE
-    kind, pid = store.resolve_add(db, query)
+    kind, pid = store.resolve_add(db, query, context)
+    if kind == "pick" and context and query:   # sigue sin quedar claro: muestra las opciones de las dos cosas
+        query = f"{context} {query}" if not store.search(db, f"{context} {query}").empty else context
     if kind == "added":
         add_to_cart(pid, qty)
         p = inventory.get_product(db, pid)
@@ -237,9 +239,12 @@ def make_on_heard(db):
             go_staff()
             return
         close_product()
-        st.session_state.pop("sf_pick", None)
-        if parsed := store.parse_add(text):   # «agrega dos loratadina 10 mg»
-            voice_add(db, *parsed)
+        context = st.session_state.pop("sf_pick", None)   # le estábamos preguntando «¿Cuál quieres agregar?»
+        parsed = store.parse_add(text)                   # «agrega dos loratadina 10 mg»
+        if parsed is None and context is not None:       # respuesta a esa pregunta: «la de 10 miligramos»
+            parsed = store.parse_add("agrega " + text)
+        if parsed:
+            voice_add(db, *parsed, context=context or "")
             return
         # La voz solo busca: muestra las opciones y la persona elige cuál quiere (no se selecciona nada sola).
         st.session_state.sf_q = text

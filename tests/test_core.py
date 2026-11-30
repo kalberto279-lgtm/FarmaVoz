@@ -286,6 +286,12 @@ class StoreTests(BaseCase):
         self.assertEqual(store.parse_add("añádeme una loratadina por favor"), (1, "loratadina"))
         kind, pid = store.resolve_add(self.db, "amoxicilina 500 mg")
         self.assertEqual(kind, "added")
+        qty, q = store.parse_add("Agrégame dos amoxicilinas de quinientos miligramos.")
+        self.assertEqual((qty, q), (2, "amoxicilinas 500 mg"))
+        self.assertEqual(store.resolve_add(self.db, q)[0], "added")
+        # Respuesta a «¿Cuál quieres agregar?»: solo dice la concentración.
+        self.assertEqual(store.parse_add("agrega la de 500"), (1, "500"))
+        self.assertEqual(store.resolve_add(self.db, "500", context="amoxicilina")[0], "added")
         self.assertEqual(store.resolve_add(self.db, ""), ("pick", None))
 
     def test_order_flow_creates_sale(self):

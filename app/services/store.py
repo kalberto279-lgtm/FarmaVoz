@@ -111,7 +111,8 @@ ADD_VERBS = re.compile(r"\b(agrega\w*|agregue\w*|anad\w*|anada\w*|pon|ponme|pong
 ADD_NOISE = re.compile(r"\b(al|a|en|mi|el|la|los|las|de|del|un|por favor|porfa|carrito|pedido|canasta|carro|"
                        r"unidades|unidad|cajas|caja|frascos|frasco|tambien|y)\b")
 NUMBERS = {"un": 1, "una": 1, "uno": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7,
-           "ocho": 8, "nueve": 9, "diez": 10}
+           "ocho": 8, "nueve": 9, "diez": 10, "veinte": 20, "cien": 100, "doscientos": 200, "trescientos": 300,
+           "cuatrocientos": 400, "quinientos": 500, "seiscientos": 600, "ochocientos": 800}
 
 
 def parse_add(text: str) -> tuple[int, str] | None:
@@ -119,29 +120,72 @@ def parse_add(text: str) -> tuple[int, str] | None:
     q = assistant.normalize(text)
     if not ADD_VERBS.search(q):
         return None
-    words = ADD_VERBS.sub(" ", q).split()
+    words = ADD_NOISE.sub(" ", ADD_VERBS.sub(" ", q)).split()
     qty = 1
-    if words and (words[0] in NUMBERS or (words[0].isdigit() and 0 < int(words[0]) <= 20)):
-        qty = NUMBERS.get(words[0]) or int(words[0])
-        words = words[1:]
-    rest = re.sub(r"\s+", " ", ADD_NOISE.sub(" ", " ".join(words))).strip()
-    return qty, rest
+    unit_next = len(words) > 1 and words[1] in UNITS   # «10 miligramos» es concentración, no cantidad
+    if words and not unit_next and 0 < (NUMBERS.get(words[0]) or (int(words[0]) if words[0].isdigit() else 0)) <= 20:
+        if len(words) > 1:                # «la de 5» sola es la concentración que eligió, no 5 unidades
+            qty = NUMBERS.get(words[0]) or int(words[0])
+            words = words[1:]
+    return qty, " ".join(_spoken(words))
 
 
-def resolve_add(conn, query: str) -> tuple[str, int | None]:
-    """Decide qué agregar: ('added', id) si el cliente fue claro, ('pick', None) si hay varias opciones
-    (o ninguna) y conviene mostrarle imágenes para que elija."""
-    if not query:
+UNITS = {"mg": "mg", "ml": "ml", "miligramos": "mg", "miligramo": "mg", "mililitros": "ml", "mililitro": "ml", "gramos": "g", "gramo": "g",
+         "tabletas": "tabletas", "pastillas": "tabletas", "pastilla": "tabletas", "capsula": "capsulas"}
+PICK_NOISE = {"que", "quiero", "dame", "esa", "ese", "esta", "este", "mejor", "opcion", "si", "favor", "con", "para",
+              "algo", "es", "lo", "le", "me", "una", "uno", "un"}
+
+
+def _spoken(words) -> list[str]:
+    """Palabras dichas a como aparecen en el catálogo: «diez miligramos» → «10 mg», sin relleno."""
+    out = []
+    for w in words:
+        w = UNITS.get(w, w)
+        w = str(NUMBERS[w]) if w in NUMBERS and w not in ("un", "una", "uno") else w
+        if w not in PICK_NOISE and w not in FILLER:
+            out.append(w)
+    return out
+
+
+def _fits(name: str, tokens) -> bool:
+    words = name.split()
+    strength = next((w for w in words if w.isdigit()), None)
+    for t in tokens:
+        if t.isdigit():                   # un número dicho es la concentración (10 mg), no el «x 10» de la caja
+            if t != strength:
+                return False
+            continue
+        stem = t[:-1] if t.endswith("s") and len(t) > 4 else t
+        if not any(w == t or w == stem or (len(stem) >= 4 and w.startswith(stem)) for w in words):
+            return False
+    return True
+
+
+def resolve_add(conn, query: str, context: str = "") -> tuple[str, int | None]:
+    """Decide qué agregar: ('added', id) si quedó claro cuál medicamento es, ('pick', None) si hay varias
+    opciones (o ninguna) y conviene mostrarle imágenes para que elija. `context` es lo que pidió antes
+    («loratadina»), para entender respuestas como «la de 10 miligramos»."""
+    tokens = assistant.normalize(query).split()
+    if not tokens:
         return "pick", None
-    found = search(conn, query)
-    avail = found[found["available"]]
-    if avail.empty:
+    avail = public_catalog(conn)
+    avail = avail[avail["available"]]
+    names = avail["name"].map(lambda n: assistant.normalize(_short(n)))
+    for extra in ([assistant.normalize(context)] if context else []) + [""]:
+        want = tokens + extra.split()
+        hits = avail[names.map(lambda n: _fits(n, want))]
+        if hits.empty:
+            continue
+        hit_names = names[hits.index]
+        strengths = {next((w for w in n.split() if w.isdigit()), "") for n in hit_names}
+        if len(strengths) > 1:            # no dijo la concentración y hay varias (5 mg, 10 mg…): que elija
+            return "pick", None
+        size = hit_names.str.split().str.len()
+        best = hit_names[size == size.min()]
+        if best.nunique() == 1:           # el más simple que coincide (aunque lo vendan varios laboratorios)
+            pool = hits.loc[best.index]
+            return "added", int(pool.loc[pool["price"].idxmin(), "id"])
         return "pick", None
-    shorts = avail["name"].map(_short)
-    exact = avail[shorts.map(assistant.normalize) == assistant.normalize(query)]
-    if shorts.nunique() == 1 or not exact.empty:   # un solo producto (aunque lo vendan varios laboratorios)
-        pool = exact if not exact.empty else avail
-        return "added", int(pool.loc[pool["price"].idxmin(), "id"])
     return "pick", None
 
 
