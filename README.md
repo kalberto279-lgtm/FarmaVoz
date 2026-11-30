@@ -8,8 +8,7 @@ Proyecto final · Programación Computacional III · Universidad Gerardo Barrios
 
 | Nombre | Carnet | Rol |
 |---|---|---|
-| Kevin Alberto Portillo Chávez | SMSS023125 | Coordinador · arquitectura, base de datos, asistente de voz |
-| Fernando Vladimir Obispo Gómez | _pendiente_ | Interfaz, pruebas y documentación |
+| Kevin Alberto Portillo Chávez | SMSS023125 | Desarrollador: arquitectura, base de datos, asistente de voz, interfaz, pruebas y documentación |
 
 Docente: Wilian Montes
 

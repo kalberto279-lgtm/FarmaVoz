@@ -59,7 +59,7 @@ CUSTOMERS = [
 ]
 USERS = [("lappland", "Kevin Alberto Portillo Chávez", "texas", "admin"),
          ("admin", "Administrador de demostración", "admin123", "admin"),
-         ("cajero", "Fernando Vladimir Obispo Gómez", "cajero123", "cajero")]
+         ("cajero", "Cajero de demostración", "cajero123", "cajero")]
 MIN_STOCK = 15
 
 
