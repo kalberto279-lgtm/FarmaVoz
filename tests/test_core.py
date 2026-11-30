@@ -278,7 +278,7 @@ class StoreTests(BaseCase):
         all_ = store.public_catalog(self.db)
         text = store.describe(all_, "medicinas")
         self.assertIn("La más económica es Acetaminofén 500 mg a $2.50", text)
-        self.assertIn("Toca «Ver»", text)
+        self.assertNotIn("Toca", text)
 
     def test_order_flow_creates_sale(self):
         code = store.create_order(self.db, {self.pid: 3}, "Ana López", "7777-8888")

@@ -92,7 +92,7 @@ def describe(df: pd.DataFrame, text: str) -> str:
         r = df.iloc[0]
         where = r["location"] or "en caja"
         state = f"disponible en {where}" if r["available"] else "agotado por ahora"
-        return f"Tengo {_short(r['name'])} a ${r['price']:.2f}, {state}.{rx_txt} Toca «Ver» para saber cómo se toma."
+        return f"Tengo {_short(r['name'])} a ${r['price']:.2f}, {state}.{rx_txt}"
     if avail.empty:
         return f"Encontré {len(df)} opciones para «{q}», pero ahora están agotadas. Pregunta en caja por alternativas."
     cheap = avail.loc[avail["price"].idxmin()]
@@ -101,8 +101,7 @@ def describe(df: pd.DataFrame, text: str) -> str:
     lo, hi = avail["price"].min(), avail["price"].max()
     prices = f" Los precios van de ${lo:.2f} a ${hi:.2f}." if hi > lo else ""
     return (f"Encontré {len(df)} opciones para «{q}», {count}{' ' + aisles if aisles else ''}.{prices} "
-            f"La más económica es {_short(cheap['name'])} a ${cheap['price']:.2f}.{rx_txt} "
-            f"Toca «Ver» en la que te interese para ver cómo se toma y sus efectos.")
+            f"La más económica es {_short(cheap['name'])} a ${cheap['price']:.2f}.{rx_txt}")
 
 
 def best_match(conn, text: str) -> int | None:
