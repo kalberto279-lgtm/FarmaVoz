@@ -66,7 +66,7 @@ def cover():
     t = Table(rows, colWidths=[4 * cm, 10 * cm])
     t.setStyle(TableStyle([("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"), ("FONTSIZE", (0, 0), (-1, -1), 12),
                            ("BOTTOMPADDING", (0, 0), (-1, -1), 8)]))
-    s += [t, Spacer(1, 1 * cm), Paragraph("Proyecto", CENTER), Paragraph("FarmaVoz", big),
+    s += [t, Spacer(1, 1 * cm), Paragraph("Proyecto", CENTER), Paragraph("Penguin Logistics", big),
           Paragraph("Sistema de gestión para farmacias con asistente de voz", CENTER), Spacer(1, 1 * cm)]
     s.append(table([["Integrante", "Carnet"]] + [list(i) for i in INTEGRANTES], [10 * cm, 4 * cm]))
     s += [Spacer(1, 1.2 * cm), Paragraph(f"Fecha de entrega: {FECHA}", CENTER), PageBreak()]
@@ -81,7 +81,7 @@ def build():
     story += [Paragraph("Índice", ParagraphStyle("idx", parent=H1)), toc, PageBreak()]
 
     story += [Paragraph("1. Introducción", H1), Paragraph(
-        "FarmaVoz es una aplicación web desarrollada en Python para administrar una farmacia: medicamentos, lotes y "
+        "Penguin Logistics es una aplicación web desarrollada en Python para administrar una farmacia: medicamentos, lotes y "
         "fechas de vencimiento, ventas con control de recetas, clientes, proveedores, indicadores de negocio, "
         "pronóstico de demanda y reportes. Su característica principal es un asistente de voz: el usuario pulsa el "
         "micrófono, dice lo que necesita y la aplicación busca la información al instante en toda la base de datos.", BODY),
@@ -94,7 +94,7 @@ def build():
         "medicamento, qué lotes están por vencer, el precio de un producto o cuánto se vendió en el día. Esto genera "
         "demoras en la atención al cliente, errores de captura, pérdidas por medicamentos que se vencen sin venderse "
         "y ventas de medicamentos controlados sin registrar la receta.", BODY), Paragraph(
-        "Con FarmaVoz la persona solo tiene que presionar el micrófono y decir lo que necesita. La aplicación "
+        "Con Penguin Logistics la persona solo tiene que presionar el micrófono y decir lo que necesita. La aplicación "
         "interpreta la petición, busca entre todo lo que tiene registrado (inventario, lotes, ventas, clientes y "
         "proveedores) y entrega la respuesta en segundos, en pantalla y en voz alta, sin necesidad de escribir.", BODY),
         Paragraph("Delimitación", H2), *bullets([
@@ -173,11 +173,11 @@ def build():
         if doc.page > 1:
             canvas.setFont("Helvetica", 8)
             canvas.setFillColor(colors.HexColor("#64748B"))
-            canvas.drawString(2 * cm, 1.2 * cm, "FarmaVoz · Programación Computacional III · UGB")
+            canvas.drawString(2 * cm, 1.2 * cm, "Penguin Logistics · Programación Computacional III · UGB")
             canvas.drawRightString(letter[0] - 2 * cm, 1.2 * cm, f"Página {doc.page}")
 
     Doc(str(OUT), pagesize=letter, leftMargin=2.2 * cm, rightMargin=2.2 * cm, topMargin=2 * cm, bottomMargin=2 * cm,
-        title="Informe FarmaVoz — Segundo avance", author="Grupo A2").multiBuild(story, onLaterPages=footer)
+        title="Informe Penguin Logistics — Segundo avance", author="Grupo A2").multiBuild(story, onLaterPages=footer)
     print("Informe generado:", OUT)
 
 

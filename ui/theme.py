@@ -1,4 +1,4 @@
-"""Identidad visual de FarmaVoz: CSS global, plantilla de Plotly y componentes HTML.
+"""Identidad visual de Penguin Logistics: CSS global, plantilla de Plotly y componentes HTML.
 
 - Fondo «aurora» animado (capas de gradientes radiales que se desplazan lentamente).
 - Barra lateral oscura con navegación tipo píldora.

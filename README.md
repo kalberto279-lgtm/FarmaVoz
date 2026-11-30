@@ -1,6 +1,6 @@
-<p align="center"><img src="docs/logo.svg" alt="Logo de FarmaVoz" width="120"></p>
+<p align="center"><img src="docs/logo.jpg" alt="Logo de Penguin Logistics" width="120"></p>
 
-<h1 align="center">FarmaVoz</h1>
+<h1 align="center">Penguin Logistics</h1>
 <p align="center"><b>Sistema de gestión para farmacias con asistente de voz</b><br>
 Proyecto final · Programación Computacional III · Universidad Gerardo Barrios · Grupo A2</p>
 
@@ -15,7 +15,7 @@ Docente: Wilian Montes
 **Descripción**
 
 En muchas farmacias y empresas el personal pierde tiempo escribiendo y buscando a mano lo que necesita: cuánto queda de un
-medicamento, qué lotes están por vencer o cuánto se vendió hoy. **FarmaVoz** resuelve eso con un asistente de voz: la
+medicamento, qué lotes están por vencer o cuánto se vendió hoy. **Penguin Logistics** resuelve eso con un asistente de voz: la
 persona pulsa el micrófono, dice lo que necesita («¿cuánto acetaminofén queda?», «¿qué vence este mes?», «algo para la
 fiebre») y la aplicación busca al instante en el inventario, las ventas y los clientes, y responde en pantalla y en voz alta.
 
@@ -88,7 +88,7 @@ Para regenerarla: `python scripts/seed_demo.py`.
 
 1. Al iniciar sesión, el micrófono de la barra lateral se activa solo (la primera vez el navegador pide permiso: pulsa **Permitir**).
 2. Di un comando como «abrir inventario» o «ir a ventas», o una pregunta como «¿cuánto acetaminofén queda?». También puedes usar el micrófono de la sección **Asistente de voz**.
-3. FarmaVoz muestra y lee la respuesta. También puedes escribir la petición o tocar un ejemplo.
+3. Penguin Logistics muestra y lee la respuesta. También puedes escribir la petición o tocar un ejemplo.
 
 El reconocimiento de voz necesita internet; la búsqueda funciona sin conexión. Funciona mejor en Chrome o Edge.
 

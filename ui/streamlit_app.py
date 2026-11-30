@@ -1,4 +1,4 @@
-"""Interfaz web de FarmaVoz (Streamlit). Ejecutar: streamlit run ui/streamlit_app.py"""
+"""Interfaz web de Penguin Logistics (Streamlit). Ejecutar: streamlit run ui/streamlit_app.py"""
 import hashlib
 import os
 import sys
@@ -133,7 +133,7 @@ def page_login(db):
 def page_home(db):
     u = user()
     theme.hero('Revisa tus datos <span class="grad">sin la necesidad de escribir</span>',
-               badge=f"{config.BUSINESS_NAME} · {config.APP_NAME}",
+               badge=config.APP_NAME,
                chips=("Asistente de voz", "Lotes y vencimientos", "Control de recetas", "Pronóstico ML"))
     today = date.today()
     k_today, k30 = analytics.kpis(db, today, today), analytics.kpis(db, today - timedelta(days=29), today)
@@ -160,7 +160,7 @@ def page_home(db):
     theme.activity_feed(feed or [("sale", "Todo en orden", "No hay alertas pendientes")])
     if len(gone):
         st.warning(f"Hay {len(gone)} lote(s) vencidos en bodega. Retíralos desde Inventario → Lotes.", icon=":material/warning:")
-    theme.section("Módulos", "Toca «Abrir» para entrar", eyebrow="FarmaVoz")
+    theme.section("Módulos", "Toca «Abrir» para entrar", eyebrow="Penguin Logistics")
     modules = [m for m in MODULES if m[1] in allowed_pages()]
     for start in range(0, len(modules), 4):
         cols = st.columns(4)
@@ -248,7 +248,7 @@ def render_ficha(db, pid: int, key: str) -> None:
 def page_assistant(db):
     st.markdown(f'<div class="voice-hero"><div class="mic">{theme.icon("mic", "#fff")}</div>'
                 '<h2>¿Qué necesitas?</h2><p>Pulsa el micrófono, habla y vuelve a pulsar para terminar. '
-                'FarmaVoz entiende tu petición y busca la respuesta al instante.</p>'
+                'Penguin Logistics entiende tu petición y busca la respuesta al instante.</p>'
                 '<div class="waves">' + "<i></i>" * 7 + '</div></div>', unsafe_allow_html=True)
     _, mid, _ = st.columns([1, 2.2, 1])
     with mid:
@@ -284,7 +284,7 @@ def page_assistant(db):
     voice_on = st.toggle("Responder en voz alta", value=True, key="tts")
     for n, (hour, source, text, ans) in enumerate(chat):
         st.markdown(f'<div class="bubble me"><small>Tú · {hour} · {source}</small>{theme._esc(text)}</div>'
-                    f'<div class="bubble bot"><small>FarmaVoz</small><b class="t">{theme._esc(ans.title)}</b>'
+                    f'<div class="bubble bot"><small>Penguin Logistics</small><b class="t">{theme._esc(ans.title)}</b>'
                     f'{theme._esc(ans.text)}</div>', unsafe_allow_html=True)
         for tip in ans.tips:
             st.markdown(f'<div class="tipline">• {theme._esc(tip)}</div>', unsafe_allow_html=True)
@@ -739,7 +739,7 @@ PAGES = {
 }
 ADMIN_ONLY = {"Panel", "Pronóstico", "Reportes", "Base de datos", "Usuarios", "Proveedores"}
 MODULES = [
-    ("mic", "Asistente de voz", "Habla y FarmaVoz busca existencias, precios, vencimientos y ventas al instante."),
+    ("mic", "Asistente de voz", "Habla y Penguin Logistics busca existencias, precios, vencimientos y ventas al instante."),
     ("pill", "Inventario", "Catálogo, lotes, fechas de vencimiento y alertas de stock bajo."),
     ("cart", "Ventas", "Punto de venta con despacho por vencimiento y control de recetas."),
     ("users", "Clientes", "Pacientes frecuentes e historial de compras."),
@@ -788,7 +788,6 @@ if not user():
 theme.brand(config.APP_NAME, config.TAGLINE)
 with st.sidebar:
     voice.voice_mic(lang=config.SPEECH_LANGUAGE, auto=True, on_heard=on_voice)
-    st.caption("Di «abrir inventario», «ir a ventas», «crear cliente Ana López teléfono 7777 8888» o pregunta lo que necesites.")
 st.sidebar.markdown('<div class="navlabel">Menú</div>', unsafe_allow_html=True)
 labels = [label for label in PAGES if title_of(label) in allowed_pages()]
 if (wanted := st.query_params.get("p")) and os.getenv("FARMAVOZ_AUTOLOGIN"):

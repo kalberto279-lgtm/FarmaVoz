@@ -60,5 +60,5 @@ def generate_pdf_report(conn, path, start, end) -> Path:
     rows = [["Medicamento", "Stock", "Mínimo"]] + [[r.name, str(int(r.stock)), str(r.min_stock)] for r in low.itertuples()]
     story.append(_table(rows, [9 * cm, 3 * cm, 3 * cm]) if len(rows) > 1 else none("Sin alertas de stock."))
     SimpleDocTemplate(str(path), pagesize=A4, leftMargin=2 * cm, rightMargin=2 * cm, topMargin=2 * cm,
-                      title="Reporte FarmaVoz", author=config.APP_NAME).build(story)
+                      title="Reporte Penguin Logistics", author=config.APP_NAME).build(story)
     return path

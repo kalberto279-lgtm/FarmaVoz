@@ -1,4 +1,4 @@
-"""Configuración central de FarmaVoz (rutas y constantes)."""
+"""Configuración central de Penguin Logistics (rutas y constantes)."""
 import os
 from pathlib import Path
 
@@ -9,7 +9,7 @@ LOGS_DIR = BASE_DIR / "logs"
 MUSIC_DIR = BASE_DIR / "music"
 ASSETS_DIR = BASE_DIR / "ui" / "assets"
 
-APP_NAME = "FarmaVoz"
+APP_NAME = "Penguin Logistics"
 TAGLINE = "Tu farmacia responde a tu voz"
 BUSINESS_NAME = os.getenv("FARMAVOZ_BUSINESS", "Penguin Logistics")
 CURRENCY = "$"

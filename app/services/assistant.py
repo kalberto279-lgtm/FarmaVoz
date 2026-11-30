@@ -1,4 +1,4 @@
-"""Asistente de FarmaVoz: entiende una petición en español (dicha o escrita) y la responde con datos reales.
+"""Asistente de Penguin Logistics: entiende una petición en español (dicha o escrita) y la responde con datos reales.
 
 Funciona sin internet ni servicios de pago: normaliza el texto, detecta la intención con reglas
 y vocabulario de farmacia, reconoce medicamentos aunque estén mal escritos (coincidencia difusa)

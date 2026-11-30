@@ -1,4 +1,4 @@
-**Manual de usuario — FarmaVoz**
+**Manual de usuario — Penguin Logistics**
 
 **Iniciar la aplicación**
 

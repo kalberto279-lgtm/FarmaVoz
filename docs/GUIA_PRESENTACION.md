@@ -1,4 +1,4 @@
-**Guía para presentar y defender FarmaVoz**
+**Guía para presentar y defender Penguin Logistics**
 
 Para leerla cómoda en VS Code pulsa **Ctrl + Shift + V** (vista previa). Cada enlace abre el archivo en la línea exacta:
 mantén **Ctrl** y haz clic.
@@ -12,14 +12,14 @@ parcial (la feria, el 40 %).
 
 | Tiempo | Qué decir / hacer |
 |---|---|
-| 0:00 – 1:00 | **Problema.** «En las farmacias el personal pierde tiempo escribiendo y buscando: cuánto queda de un medicamento, qué vence, cuánto se vendió. FarmaVoz resuelve eso: presionas el micrófono, dices lo que necesitas y la app lo busca al instante.» |
+| 0:00 – 1:00 | **Problema.** «En las farmacias el personal pierde tiempo escribiendo y buscando: cuánto queda de un medicamento, qué vence, cuánto se vendió. Penguin Logistics resuelve eso: presionas el micrófono, dices lo que necesitas y la app lo busca al instante.» |
 | 1:00 – 1:30 | **Inicio de sesión.** Entra con `lappland` / `texas`. Menciona que las contraseñas se guardan cifradas y que hay roles (administrador y cajero). |
 | 1:30 – 4:00 | **Demo de voz** (lo más llamativo). Di: «¿cuánto acetaminofén queda?», «¿qué vence este mes?», «ir a ventas», «crear cliente Ana López teléfono 7777 8888». Muestra que responde en voz alta. |
 | 4:00 – 5:30 | **Venta con receta.** En Ventas agrega Amoxicilina, intenta cobrar sin receta (se bloquea), escribe `RX-123` y cobra. Explica FEFO: sale primero el lote que vence antes. |
 | 5:30 – 6:30 | **Inventario y alertas.** Lotes por vencer y vencidos; Panel con gráficas; Pronóstico con machine learning. |
 | 6:30 – 8:30 | **Arquitectura y código.** Muestra el diagrama de la sección 2 y abre 2 archivos: [sales.py](../app/services/sales.py#L16) (transacción + FEFO) y [assistant.py](../app/services/assistant.py#L150) (cómo entiende la voz). |
 | 8:30 – 9:30 | **Calidad.** Ejecuta las pruebas: `.venv\Scripts\python.exe -m unittest discover -s tests` → 26 pruebas OK. Menciona GitHub Actions. |
-| 9:30 – 10:00 | **Cierre.** «FarmaVoz reduce el tiempo de consulta a segundos, evita vender medicamentos vencidos o sin receta y anticipa qué comprar.» |
+| 9:30 – 10:00 | **Cierre.** «Penguin Logistics reduce el tiempo de consulta a segundos, evita vender medicamentos vencidos o sin receta y anticipa qué comprar.» |
 
 Plan B si falla el micrófono o no hay internet: escribe la misma pregunta en la caja «…o escribe tu petición». La
 búsqueda funciona sin internet; solo convertir voz a texto lo necesita.
@@ -171,7 +171,7 @@ coincidencia difusa. Es rápido, gratis, funciona sin internet y puedo explicar 
 
 **5. Antes de la feria y de la presentación**
 
-- [ ] Llega con la app **ya abierta** (acceso directo **FarmaVoz** del escritorio) y sesión iniciada.
+- [ ] Llega con la app **ya abierta** (acceso directo **Penguin Logistics** del escritorio) y sesión iniciada.
 - [ ] Conéctate a internet y comprueba que el micrófono está **permitido** en Chrome (candado → Micrófono → Permitir).
 - [ ] Prueba 3 frases antes de empezar.
 - [ ] Ten abierta en VS Code esta guía, [sales.py](../app/services/sales.py#L16) y [assistant.py](../app/services/assistant.py#L150).

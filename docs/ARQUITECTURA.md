@@ -1,4 +1,4 @@
-**Arquitectura y decisiones de diseño — FarmaVoz**
+**Arquitectura y decisiones de diseño — Penguin Logistics**
 
 ```mermaid
 flowchart LR
