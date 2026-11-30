@@ -647,7 +647,7 @@ def _asset_uri(stem: str) -> str | None:
 
 def logo_html(fallback_icon: str = "pill") -> str:
     """El logo del usuario (ui/assets/logo.png) si existe; si no, un ícono de cápsula."""
-    uri = _asset_uri("logo")
+    uri = _asset_uri("logo_local") or _asset_uri("logo")  # logo_local: solo en esta PC (no se publica)
     return f'<img src="{uri}" alt="logo">' if uri else icon(fallback_icon, "#fff")
 
 
