@@ -86,7 +86,7 @@ def product_columns(**extra):
            "cost": st.column_config.NumberColumn("Costo", format="$%.2f"),
            "stock": "Existencias", "min_stock": "Mínimo", "next_expiry": "Próx. vencimiento",
            "requires_prescription": "Receta", "lot": "Lote", "expiry_date": "Vence", "quantity": "Unidades",
-           "days_left": "Días restantes"}
+           "days_left": "Días restantes", "location": "Ubicación"}
     cfg.update(extra)
     return cfg
 
@@ -189,6 +189,62 @@ b.onclick=say; try{{say();}}catch(e){{}} // {key}
 </script>""", height=46)
 
 
+FICHA_CSS = """<style>
+.store { display:grid; grid-template-columns:repeat(9,1fr); gap:6px; padding:14px; border-radius:18px;
+  background:#050B18; border:1px solid rgba(76,155,255,.2); }
+.store .ais { height:92px; border-radius:8px; background:rgba(143,166,198,.10); display:flex; align-items:flex-end;
+  justify-content:center; font-size:.7rem; font-weight:700; color:#8FA6C6; padding-bottom:6px; }
+.store .ais.on { background:linear-gradient(180deg,#2276E9,#1456DC); color:#fff; box-shadow:0 0 22px rgba(34,118,233,.9);
+  animation:aisle 1.6s ease-in-out infinite; }
+.store .door { grid-column:1 / -1; text-align:center; font-size:.72rem; color:#8FA6C6; letter-spacing:.14em; }
+@keyframes aisle { 0%,100% { transform:scale(1) } 50% { transform:scale(1.06) } }
+@media (prefers-reduced-motion: reduce) { .store .ais.on { animation:none; } }
+.ficha-loc { font-size:1.05rem; font-weight:800; color:#EAF2FF; margin-top:10px; }
+.ficha-loc span { color:#4C9BFF; }
+</style>"""
+
+
+def open_in_inventory(name: str, pid: int) -> None:
+    """Callback: lleva al Inventario con el medicamento buscado y su ficha seleccionada."""
+    st.session_state.inv_search = name.split(" · ")[0]
+    st.session_state.ficha_pid = pid
+    st.session_state.ficha_select = pid
+    go_to("Inventario")
+
+
+def render_ficha(db, pid: int, key: str) -> None:
+    """Ficha del medicamento: ubicación en el mapa de la farmacia, precio, existencias e información de uso."""
+    p = inventory.get_product(db, pid)
+    info = inventory.drug_info(db, p["active_ingredient"]) or {}
+    aisle = int(p["location"].split()[1]) if p["location"].startswith("Pasillo") else 0
+    st.markdown(FICHA_CSS, unsafe_allow_html=True)
+    with glass(f"ficha_{key}"):
+        left, right = st.columns([1, 1.35], gap="large")
+        with left:
+            theme.panel_title("Dónde está", "Mapa de la farmacia (vista desde la entrada)")
+            cells = "".join(f'<div class="ais{" on" if i == aisle else ""}">P{i}</div>' for i in range(1, 10))
+            st.markdown(f'<div class="store">{cells}<div class="door">▲ ENTRADA · CAJA</div></div>'
+                        f'<div class="ficha-loc">Ubicación: <span>{theme._esc(p["location"] or "Sin ubicación")}</span></div>',
+                        unsafe_allow_html=True)
+        with right:
+            theme.panel_title(p["name"], f"{p['active_ingredient']} · {p['presentation']} · {p['category']}")
+            c1, c2, c3 = st.columns(3)
+            c1.metric("Precio", money(p["price"]))
+            c2.metric("Existencias", f"{int(p['stock'])} u.")
+            c3.metric("Receta", "Sí" if p["requires_prescription"] else "No")
+            st.markdown(f"**Para qué sirve:** {p['indication']}  \n"
+                        f"**Cómo tomarlo:** {info.get('how_to_take', '—')}  \n"
+                        f"**Efectos posibles:** {info.get('side_effects', '—')}  \n"
+                        f"**Recomendaciones:** {info.get('recommendations', '—')}  \n"
+                        f"**Uso médico:** {info.get('medical_use', '—')}")
+            st.caption(assistant.DISCLAIMER)
+        st.markdown("**Equivalentes y alternativas**")
+        st.dataframe(inventory.equivalents(db, pid), hide_index=True, width="stretch", height=230,
+                     column_config=product_columns(relation="Relación"))
+        st.button("Abrir en Inventario", key=f"go_{key}", icon=":material/inventory_2:", type="primary",
+                  on_click=open_in_inventory, args=(p["name"], pid))
+
+
 def page_assistant(db):
     st.markdown(f'<div class="voice-hero"><div class="mic">{theme.icon("mic", "#fff")}</div>'
                 '<h2>¿Qué necesitas?</h2><p>Pulsa el micrófono, habla y vuelve a pulsar para terminar. '
@@ -232,6 +288,8 @@ def page_assistant(db):
                     f'{theme._esc(ans.text)}</div>', unsafe_allow_html=True)
         for tip in ans.tips:
             st.markdown(f'<div class="tipline">• {theme._esc(tip)}</div>', unsafe_allow_html=True)
+        if n == 0 and ans.product_id:
+            render_ficha(db, ans.product_id, key=f"chat_{hour}_{len(chat)}")
         if ans.table is not None and len(ans.table):
             st.dataframe(ans.table, hide_index=True, width="stretch", column_config=product_columns())
         if n == 0 and voice_on:
@@ -252,10 +310,22 @@ def page_inventory(db):
                    ("Vencidos", f"{len(gone)}", "lotes por retirar"), ("Stock bajo", f"{len(low)}", "medicamentos")])
     st.write("")
     tabs = st.tabs([":material/medication: Catálogo", ":material/event_busy: Lotes y vencimientos",
-                    ":material/move_to_inbox: Ingresar lote", ":material/add_box: Nuevo medicamento", ":material/sell: Precios"])
+                    ":material/move_to_inbox: Ingresar lote", ":material/add_box: Nuevo medicamento", ":material/sell: Precios",
+                    ":material/info: Ficha y ubicación"])
+    with tabs[5]:
+        names = dict(zip(products["id"].astype(int), products["name"]))
+        ids = list(names)
+        default = st.session_state.get("ficha_pid")
+        pid = st.selectbox("Medicamento", ids, index=ids.index(default) if default in names else 0,
+                           format_func=names.get, key="ficha_select")
+        render_ficha(db, pid, key="inv")
     with tabs[0]:
+        if st.session_state.get("ficha_pid"):
+            st.info("Abriste un medicamento desde el asistente: su ficha y ubicación están en la pestaña «Ficha y ubicación».",
+                    icon=":material/info:")
         c1, c2, c3 = st.columns([3, 2, 1.2])
-        search = c1.text_input("Buscar", placeholder="Nombre, principio activo o código…", label_visibility="collapsed")
+        search = c1.text_input("Buscar", placeholder="Nombre, principio activo o código…", label_visibility="collapsed",
+                               key="inv_search")
         cats = c2.multiselect("Categoría", sorted(products["category"].unique()), placeholder="Todas las categorías",
                               label_visibility="collapsed")
         only_rx = c3.toggle("Solo con receta")

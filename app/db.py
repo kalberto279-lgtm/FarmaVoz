@@ -34,7 +34,15 @@ CREATE TABLE IF NOT EXISTS products (
     requires_prescription INTEGER NOT NULL DEFAULT 0 CHECK (requires_prescription IN (0, 1)),
     min_stock             INTEGER NOT NULL DEFAULT 10 CHECK (min_stock >= 0),
     supplier_id           INTEGER REFERENCES suppliers(id),
+    location              TEXT    NOT NULL DEFAULT '',
     active                INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS drug_info (
+    active_ingredient TEXT PRIMARY KEY,
+    how_to_take       TEXT NOT NULL,
+    side_effects      TEXT NOT NULL,
+    recommendations   TEXT NOT NULL,
+    medical_use       TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS batches (
     id          INTEGER PRIMARY KEY,
@@ -90,6 +98,14 @@ CREATE VIEW IF NOT EXISTS product_stock AS
 """
 
 
+def _migrate(conn: sqlite3.Connection) -> None:
+    """Actualiza bases de versiones anteriores sin perder datos."""
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(products)")}
+    if cols and "location" not in cols:
+        conn.execute("ALTER TABLE products ADD COLUMN location TEXT NOT NULL DEFAULT ''")
+        conn.commit()
+
+
 def get_connection(path=None) -> sqlite3.Connection:
     """Abre la base (o ':memory:') y garantiza que el esquema exista."""
     path = str(path or config.DB_PATH)
@@ -98,5 +114,6 @@ def get_connection(path=None) -> sqlite3.Connection:
     conn = sqlite3.connect(path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
+    _migrate(conn)
     conn.executescript(SCHEMA)
     return conn

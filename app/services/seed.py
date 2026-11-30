@@ -4,6 +4,7 @@ from datetime import date, timedelta
 import numpy as np
 
 from app.services import auth
+from app.services.catalog_data import AISLES, DRUG_INFO, EXTRA_SPECS, LABS
 
 SUPPLIERS = [
     ("Distribuidora MedicSal", "2250-1100", "pedidos@medicsal.example"),
@@ -50,6 +51,32 @@ CATALOG = [
     ("PAU-001", "Alcohol 70 % 250 ml", "Alcohol etílico", "Frasco 250 ml", "Primeros auxilios", "Limpieza de herida y desinfección", 1.80, 0.95, 0, 9, 1),
     ("PAU-002", "Curitas surtidas", "Vendas adhesivas", "Caja 30 unidades", "Primeros auxilios", "Protección de herida y cortada pequeña", 2.30, 1.20, 0, 7, 0),
 ]
+BASE_CATALOG = CATALOG
+
+
+def _expanded_catalog() -> list:
+    """Genera variantes reales de farmacia: concentración × presentación × laboratorio (precios coherentes)."""
+    items, n = [], 0
+    for ingr, generic, prefix, cat, ind, rx, base, strengths, forms in EXTRA_SPECS:
+        for si, strength in enumerate(strengths):
+            for fi, form in enumerate(forms):
+                for li, lab in enumerate(LABS):
+                    n += 1
+                    price = round(base * (1 + 0.18 * si) * (1 + 0.12 * fi) * (0.85 + 0.06 * li), 2)
+                    items.append((f"{prefix}-{1000 + n}", f"{generic} {strength} {form} · {lab}", ingr,
+                                  form.capitalize(), cat, ind, price, round(price * 0.62, 2), rx, 0.35, li % 4))
+    return items
+
+
+CATALOG = BASE_CATALOG + _expanded_catalog()
+
+
+def location_for(index: int, category: str, ingredient: str) -> str:
+    aisle = AISLES.get(category, 9)
+    shelf = "ABCDEF"[sum(map(ord, ingredient)) % 6]
+    return f"Pasillo {aisle} · Estante {shelf} · Nivel {1 + index % 4}"
+
+
 CUSTOMERS = [
     ("María José Hernández", "7012-3344", "majo.hernandez@correo.example"), ("Carlos Alberto Rivas", "7765-1020", None),
     ("Ana Lucía Martínez", "6123-9087", "analu.mtz@correo.example"), ("José Roberto Flores", "7450-2211", None),
@@ -67,7 +94,7 @@ def load_demo_data(conn, days: int = 120, seed: int = 42) -> dict:
     """Reemplaza todos los datos por un catálogo, lotes, clientes, usuarios y un historial de ventas simulado."""
     rng = np.random.default_rng(seed)
     conn.executescript("DELETE FROM voice_queries; DELETE FROM sale_items; DELETE FROM sales; DELETE FROM batches; "
-                       "DELETE FROM products; DELETE FROM customers; DELETE FROM suppliers; DELETE FROM users;")
+                       "DELETE FROM products; DELETE FROM customers; DELETE FROM suppliers; DELETE FROM users; DELETE FROM drug_info;")
     today = date.today()
     n = len(CATALOG)
     with conn:
@@ -75,8 +102,9 @@ def load_demo_data(conn, days: int = 120, seed: int = 42) -> dict:
                          [(i + 1, *s) for i, s in enumerate(SUPPLIERS)])
         conn.executemany(
             "INSERT INTO products (id, code, name, active_ingredient, presentation, category, indication, price, cost, "
-            "requires_prescription, min_stock, supplier_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
-            [(i + 1, *c[:9], MIN_STOCK, c[10] + 1) for i, c in enumerate(CATALOG)])
+            "requires_prescription, min_stock, supplier_id, location) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [(i + 1, *c[:9], MIN_STOCK, c[10] + 1, location_for(i, c[4], c[2])) for i, c in enumerate(CATALOG)])
+        conn.executemany("INSERT INTO drug_info VALUES (?,?,?,?,?)", [(k, *v) for k, v in DRUG_INFO.items()])
         conn.executemany("INSERT INTO customers (id, name, phone, email) VALUES (?,?,?,?)",
                          [(i + 1, *c) for i, c in enumerate(CUSTOMERS)])
 

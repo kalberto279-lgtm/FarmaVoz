@@ -10,7 +10,7 @@ from app.validators import optional_email, optional_phone, require_int, require_
 
 PRODUCT_SQL = (
     "SELECT p.id, p.code, p.name, p.active_ingredient, p.presentation, p.category, p.indication, p.price, p.cost, "
-    "p.requires_prescription, p.min_stock, ps.stock, ps.next_expiry, s.name AS supplier "
+    "p.requires_prescription, p.min_stock, ps.stock, ps.next_expiry, s.name AS supplier, p.location "
     "FROM products p JOIN product_stock ps ON ps.id = p.id LEFT JOIN suppliers s ON s.id = p.supplier_id "
     "WHERE p.active = 1"
 )
@@ -125,6 +125,23 @@ def discard_expired(conn) -> int:
 def low_stock(conn) -> pd.DataFrame:
     df = list_products(conn)
     return df[df["stock"] <= df["min_stock"]].sort_values("stock").reset_index(drop=True)
+
+
+def drug_info(conn, active_ingredient: str) -> dict | None:
+    row = conn.execute("SELECT * FROM drug_info WHERE active_ingredient = ?", (active_ingredient,)).fetchone()
+    return dict(row) if row else None
+
+
+def equivalents(conn, product_id: int, limit: int = 8) -> pd.DataFrame:
+    """Mismo principio activo (genéricos equivalentes) y, después, alternativas de la misma categoría."""
+    p = get_product(conn, product_id)
+    df = list_products(conn)
+    df = df[df["id"] != product_id]
+    same = df[df["active_ingredient"] == p["active_ingredient"]].sort_values("price").assign(relation="Mismo principio activo")
+    alt = (df[(df["category"] == p["category"]) & (df["active_ingredient"] != p["active_ingredient"])]
+           .drop_duplicates("active_ingredient").sort_values("price").assign(relation="Alternativa de la misma categoría"))
+    return pd.concat([same.head(limit), alt.head(4)], ignore_index=True)[
+        ["code", "name", "relation", "price", "stock", "location"]]
 
 
 def default_expiry(months: int = 18) -> date:

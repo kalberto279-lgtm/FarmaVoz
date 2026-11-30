@@ -48,6 +48,7 @@ class Answer:
     text: str                       # respuesta corta, apta para leerse en voz alta
     table: pd.DataFrame | None = None
     tips: list[str] = field(default_factory=list)
+    product_id: int | None = None   # si la respuesta es sobre un medicamento, la interfaz muestra su ficha y ubicación
 
     @property
     def count(self) -> int:
@@ -103,7 +104,8 @@ def match_products(conn, q: str, products: pd.DataFrame | None = None) -> pd.Dat
     out = out[out["score"] > 0]
     if out.empty:
         return out
-    return out[out["score"] >= out["score"].max() - 0.05].sort_values(["score", "name"], ascending=[False, True])
+    # A igual puntaje, primero la presentación más común del catálogo (menor id).
+    return out[out["score"] >= out["score"].max() - 0.05].sort_values(["score", "id"], ascending=[False, True])
 
 
 def _product_table(df: pd.DataFrame) -> pd.DataFrame:
@@ -116,8 +118,38 @@ def _money(v: float) -> str:
 
 
 def _product_answer(conn, q: str, found: pd.DataFrame) -> Answer:
+    answer = _product_answer_body(conn, q, found)
+    answer.product_id = int(found.iloc[0]["id"])
+    return answer
+
+
+def _product_answer_body(conn, q: str, found: pd.DataFrame) -> Answer:
     p = found.iloc[0]
     names = ", ".join(found["name"].head(3))
+    info = inventory.drug_info(conn, p["active_ingredient"]) or {}
+    where = f"Está en {p['location']}." if p["location"] else ""
+    if _has(q, "donde", "ubicacion", "ubicado", "pasillo", "estante", "encuentro", "encuentra", "lleva"):
+        return Answer("product_location", f"Dónde está {p['name']}",
+                      f"{p['name']} está en {p['location']}. Cuesta {_money(p['price'])} y hay {int(p['stock'])} unidades.",
+                      _product_table(found))
+    if _has(q, "como tom", "como se tom", "como lo tom", "dosis", "cada cuanto", "cuantas veces", "como usar", "como se usa"):
+        return Answer("product_dosage", f"Cómo tomar {p['active_ingredient']}",
+                      f"{info.get('how_to_take', 'Según indicación médica.')} {where}", tips=[DISCLAIMER])
+    if _has(q, "efecto", "reaccion", "contraindic", "hace dano", "peligro", "riesgo"):
+        return Answer("product_effects", f"Efectos de {p['active_ingredient']}",
+                      f"Efectos posibles: {info.get('side_effects', 'sin datos')} Recomendación: "
+                      f"{info.get('recommendations', '')}", tips=[DISCLAIMER])
+    if _has(q, "recomiend", "doctor", "medico", "es bueno", "sirve", "para que"):
+        rx = "Requiere receta médica." if p["requires_prescription"] else "Es de venta libre."
+        return Answer("product_recommendation", f"{p['active_ingredient']}: uso y recomendación",
+                      f"Sirve para: {p['indication']}. {info.get('medical_use', '')} {rx} {where}",
+                      tips=[f"Recomendaciones: {info.get('recommendations', '—')}", DISCLAIMER])
+    if _has(q, "equivalent", "alternativ", "parecid", "igual", "similar", "generico", "otro", "reemplaz", "sustitu"):
+        eq = inventory.equivalents(conn, int(p["id"]))
+        same = eq[eq["relation"] == "Mismo principio activo"]
+        cheapest = f" El más económico con el mismo principio activo es {same.iloc[0]['name']} a {_money(same.iloc[0]['price'])}." if len(same) else ""
+        return Answer("product_equivalents", f"Equivalentes de {p['name']}",
+                      f"Encontré {len(eq)} opciones equivalentes o alternativas.{cheapest}", eq, [DISCLAIMER])
     if _has(q, "vence", "vencimiento", "caduc", "lote", "expira"):
         lots = pd.concat([inventory.batches(conn, int(r.id)) for r in found.itertuples()], ignore_index=True)
         if lots.empty:
@@ -133,7 +165,7 @@ def _product_answer(conn, q: str, found: pd.DataFrame) -> Answer:
                           for r in found.head(3).itertuples())
     rx = " Requiere receta médica." if p["requires_prescription"] else ""
     return Answer("product_info", f"{p['name']}",
-                  f"{stock_txt}. Precio {_money(p['price'])}. Sirve para: {p['indication'] or 'sin indicación registrada'}.{rx}",
+                  f"{stock_txt}. Precio {_money(p['price'])}. Sirve para: {p['indication'] or 'sin indicación registrada'}.{rx} {where}",
                   _product_table(found), [f"Principio activo: {p['active_ingredient']}", f"Proveedor: {p['supplier'] or '—'}"])
 
 
@@ -155,6 +187,17 @@ def _answer(conn, text: str) -> Answer:
         return help_answer()
     if NEW_CUSTOMER.search(q):
         return _create_customer(conn, text)
+    if _has(q, "que medicamentos tenemos", "que medicamentos hay", "que tenemos", "cuantos medicamentos",
+            "catalogo", "todos los medicamentos", "lista de medicamentos"):
+        df = inventory.list_products(conn)
+        summary = (df.assign(aisle=df["location"].str.extract(r"(Pasillo \d+)")[0])
+                   .groupby(["category", "aisle"], dropna=False)
+                   .agg(medicamentos=("id", "count"), principios=("active_ingredient", "nunique"),
+                        unidades=("stock", "sum"), desde=("price", "min"))
+                   .reset_index().sort_values("aisle"))
+        return Answer("catalog", "Medicamentos disponibles",
+                      f"Tenemos {len(df):,} medicamentos de {df['active_ingredient'].nunique()} principios activos en "
+                      f"{df['category'].nunique()} categorías. Pregúntame por cualquiera para ver su ficha y ubicación.", summary)
 
     today = date.today()
     products = inventory.list_products(conn)

@@ -26,7 +26,8 @@ Además administra todo lo que una farmacia necesita:
 | Inicio de sesión | Usuarios con rol (administrador o cajero) y contraseñas cifradas con PBKDF2 |
 | Asistente de voz | Micrófono → texto → búsqueda inteligente: existencias, precios, lotes, vencimientos, ventas, síntomas, clientes y proveedores |
 | Micrófono permanente | Se activa solo al entrar: «abrir inventario», «ir a ventas» o cualquier pregunta, sin tocar nada |
-| Inventario | Catálogo de medicamentos, lotes con fecha de vencimiento, alertas de vencidos, por vencer y stock bajo |
+| Ficha del medicamento | Para qué sirve, cómo tomarlo, efectos posibles, recomendaciones, uso médico, equivalentes y **ubicación en la farmacia** (pasillo, estante y nivel, con mapa) |
+| Inventario | Catálogo de 1500 medicamentos, lotes con fecha de vencimiento, alertas de vencidos, por vencer y stock bajo |
 | Ventas | Punto de venta que despacha primero el lote que vence antes (FEFO) y exige número de receta cuando corresponde |
 | Clientes y proveedores | Registro con validación (también por voz: «crear cliente Ana López teléfono 7777 8888»), historial de compras y laboratorios que abastecen |
 | Panel | Ingresos, utilidad, medicamentos estrella, categorías y horas pico |
@@ -80,7 +81,7 @@ Además administra todo lo que una farmacia necesita:
    | admin | admin123 | Administrador de demostración |
    | cajero | cajero123 | Cajero (inicio, asistente, inventario, ventas y clientes) |
 
-La base de datos `data/farmavoz.db` ya viene con 36 medicamentos, 60 lotes, 10 clientes, 4 proveedores y 120 días de ventas.
+La base de datos `data/farmavoz.db` ya viene con 1500 medicamentos (49 principios activos), 2263 lotes, 10 clientes, 4 proveedores y 120 días de ventas.
 Para regenerarla: `python scripts/seed_demo.py`.
 
 **Cómo usar el asistente de voz**

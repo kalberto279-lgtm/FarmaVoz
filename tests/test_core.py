@@ -190,6 +190,27 @@ class DemoDataTests(unittest.TestCase):
         self.assertEqual(self.ask("crear cliente").title, "Falta el nombre")
         self.assertEqual(self.ask("crear cliente Luis teléfono 12").title, "No se pudo registrar")
 
+    def test_assistant_drug_information(self):
+        cases = {"qué medicamentos tenemos": "catalog", "para qué sirve el omeprazol": "product_recommendation",
+                 "cómo se toma el ibuprofeno": "product_dosage", "efectos de la amoxicilina": "product_effects",
+                 "qué otro medicamento es igual al acetaminofén": "product_equivalents",
+                 "dónde está la loratadina": "product_location"}
+        for text, intent in cases.items():
+            with self.subTest(text=text):
+                a = self.ask(text)
+                self.assertEqual(a.intent, intent)
+                if intent != "catalog":
+                    self.assertIsNotNone(a.product_id)
+        self.assertIn("Pasillo 3", self.ask("dónde está la loratadina").text)
+
+    def test_catalog_has_more_than_1000_products_with_info_and_location(self):
+        df = inventory.list_products(self.db)
+        self.assertGreater(len(df), 1000)
+        self.assertTrue(df["location"].str.startswith("Pasillo").all())
+        self.assertTrue(all(inventory.drug_info(self.db, a) for a in df["active_ingredient"].unique()))
+        eq = inventory.equivalents(self.db, int(df.iloc[0]["id"]))
+        self.assertIn("Mismo principio activo", set(eq["relation"]))
+
     def test_assistant_symptom_results_are_relevant(self):
         names = set(self.ask("algo para la fiebre").table["name"])
         self.assertIn("Acetaminofén 500 mg", names)
@@ -219,7 +240,8 @@ class DemoDataTests(unittest.TestCase):
         for sql in ("DELETE FROM products", "SELECT 1; DROP TABLE products", "UPDATE batches SET quantity=0"):
             with self.subTest(sql=sql), self.assertRaises(ValidationError):
                 explorer.run_query(self.db, sql)
-        self.assertEqual(len(explorer.run_query(self.db, "SELECT * FROM products")), len(seed.CATALOG))
+        self.assertEqual(explorer.run_query(self.db, "SELECT COUNT(*) AS n FROM products").iloc[0]["n"], len(seed.CATALOG))
+        self.assertEqual(len(explorer.run_query(self.db, "SELECT * FROM products")), explorer.MAX_ROWS)  # tope de filas
 
     def test_pdf_report(self):
         with tempfile.TemporaryDirectory() as tmp:

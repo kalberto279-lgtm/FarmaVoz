@@ -41,6 +41,8 @@ Al entrar, el botón de micrófono de la barra lateral se activa solo y se pone 
 - Ranking: «Los más vendidos de la semana»
 - Reabastecer: «¿Qué productos están por agotarse?»
 - Síntomas: «Algo para la fiebre», «tengo dolor de cabeza», «algo para la tos»
+- Información del medicamento: «¿para qué sirve el omeprazol?», «¿cómo se toma el ibuprofeno?», «efectos de la amoxicilina», «¿qué otro medicamento es igual al acetaminofén?», «¿dónde está la loratadina?» (muestra la ficha con el mapa del pasillo)
+- Catálogo: «¿qué medicamentos tenemos?»
 - Registrar clientes: «crear cliente Ana López teléfono 7777 8888», «registra un nuevo cliente llamado José Pérez correo jose arroba gmail punto com»
 - Otros: «medicamentos que requieren receta», «mostrar proveedores», «clientes», «ayuda»
 
