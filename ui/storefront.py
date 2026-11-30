@@ -425,8 +425,7 @@ def footer() -> None:
                 unsafe_allow_html=True)
 
 
-GREETING = ("¡Hola! Soy Pingüi, tu asistente de Penguin Logistics. ¿Qué medicamento buscas? "
-            "Ya puedes preguntarme con tu voz, por ejemplo «algo para la tos» o «¿tienen loratadina?».")
+GREETING = "Pregunta lo que necesitas, sin necesidad de escribir."
 
 
 def greet() -> None:
