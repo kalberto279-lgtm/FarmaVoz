@@ -5,6 +5,7 @@ catálogo con precio y disponibilidad, ficha con la ubicación en la tienda y pe
 No muestra costos, lotes, ventas ni existencias exactas: eso queda en el panel del personal.
 """
 import re
+import time
 
 import pandas as pd
 import streamlit as st
@@ -424,14 +425,48 @@ def footer() -> None:
                 unsafe_allow_html=True)
 
 
+GREETING = ("¡Hola! Soy Pingüi, tu asistente de Penguin Logistics. ¿Qué medicamento buscas? "
+            "Ya puedes preguntarme con tu voz, por ejemplo «algo para la tos» o «¿tienen loratadina?».")
+
+
+def greet() -> None:
+    st.session_state.sf_greet = True
+
+
+def hint_css() -> str:
+    """Notificación pequeña sobre el micrófono, con el mismo pingüino del globo."""
+    uri = theme._asset_uri("penguin")
+    face = (f'background:#fff url("{uri}") 50% 40% / 155% no-repeat;' if uri else "background:#1456DC;")
+    return f"""<style>
+.st-key-sf_hint button {{ width:100%; justify-content:flex-start; min-height:0; padding:6px 10px 6px 50px; position:relative;
+  border-radius:14px; background:#000; border:1px solid rgba(76,155,255,.45); color:#EAF2FF; font-size:.8rem; text-align:left;
+  animation:sfhint .5s ease 2.2s both, sfnudge 6s ease-in-out 3s infinite; }}
+.st-key-sf_hint button::before {{ content:""; position:absolute; left:8px; top:50%; width:34px; height:34px; margin-top:-17px;
+  border-radius:50%; border:2px solid #4a4a4a; box-shadow:0 0 0 2px #111; {face} }}
+.st-key-sf_hint button p {{ font-size:.8rem; font-weight:600; }}
+@keyframes sfhint {{ from {{ opacity:0; transform:translateY(8px) }} to {{ opacity:1; transform:none }} }}
+@keyframes sfnudge {{ 0%,90%,100% {{ transform:none }} 93% {{ transform:translateY(-3px) }} 96% {{ transform:translateY(1px) }} }}
+</style>"""
+
+
 def render(db) -> None:
     """Página completa de la tienda."""
-    if not st.session_state.get("splash_done") and not st.query_params.get("nosplash"):
+    first = not st.session_state.get("splash_done")
+    if first and not st.query_params.get("nosplash"):
         theme.splash(config.APP_NAME, config.TAGLINE)
-        st.session_state.splash_done = True
-    st.markdown(CSS, unsafe_allow_html=True)
+    st.session_state.splash_done = True
+    st.markdown(CSS + hint_css(), unsafe_allow_html=True)
     with st.container(key="sf_fab"):
+        with st.container(key="sf_hint"):
+            st.button("Puedes preguntar por tu medicamento con tu voz", key="sf_hint_btn", on_click=greet,
+                      help="Toca para que el asistente te explique cómo preguntarle")
         voice.voice_mic(key="sf_mic", lang=config.SPEECH_LANGUAGE, auto=True, on_heard=make_on_heard(db))
+    if first or st.session_state.pop("sf_greet", False):
+        # Saludo del pingüino al entrar (tras la animación de inicio) o al tocar la notificación.
+        wait = 2.2 if first else 0
+        theme.speech_bubble(GREETING, config.APP_NAME, delay=wait)
+        with st.container(key="sf_tts_hi", height=1, border=False):
+            voice.speak(GREETING, f"hi{time.time_ns()}", "Escuchar", delay_ms=int(wait * 1000))
     header(db)
     cats = ["Todas", *sorted(inventory.list_products(db)["category"].unique())]
     with st.container(key="sf_cats"):
