@@ -7,6 +7,7 @@
 
 Imágenes opcionales en ui/assets/: logo.png (marca e inicio de sesión) y hero.jpg|png|webp (fondo del héroe).
 """
+import time
 import base64
 import html
 from pathlib import Path
@@ -671,7 +672,8 @@ def login_art(name: str, tagline: str) -> None:
 
 BUBBLE_CSS = """<style>
 .gj { position:fixed; left:22px; bottom:24px; z-index:998; display:flex; align-items:center; pointer-events:none;
-  max-width:min(600px, calc(100vw - 340px)); animation:gjin .55s cubic-bezier(.22,1,.36,1) both, gjout .6s ease 16s forwards; }
+  max-width:min(600px, calc(100vw - 340px)); animation:gjin .55s cubic-bezier(.22,1,.36,1) both, gjout .6s ease var(--gj-hide, 12s) forwards; }
+.gj.bye { animation:gjout .5s ease forwards !important; }
 .gj .av { position:relative; z-index:3; flex:none; width:92px; height:92px; border-radius:50%; overflow:hidden; background:#fff;
   border:5px solid #4a4a4a; box-shadow:0 0 0 3px #111, inset 0 0 0 2px #777, 0 10px 26px rgba(0,0,0,.6); }
 .gj .av img { width:100%; height:100%; object-fit:cover; object-position:42% 30%; }
@@ -690,7 +692,7 @@ BUBBLE_CSS = """<style>
 @keyframes gjout { to { opacity:0; transform:translateY(16px) } }
 @keyframes gjtext { from { opacity:0; clip-path:inset(0 100% 0 0) } to { opacity:1; clip-path:inset(0 0 0 0) } }
 @media (max-width:760px) { .gj { left:10px; right:10px; bottom:96px; max-width:none; } .gj .av { width:70px; height:70px; } }
-@media (prefers-reduced-motion: reduce) { .gj, .gj .bar span { animation:gjout .6s ease 16s forwards; } }
+@media (prefers-reduced-motion: reduce) { .gj, .gj .bar span { animation:gjout .6s ease var(--gj-hide, 12s) forwards; } }
 </style>"""
 
 
@@ -700,6 +702,10 @@ def speech_bubble(text: str, name: str = "Asistente", limit: int = 220) -> None:
     avatar = (f'<div class="av"><img src="{uri}" alt="Asistente"></div>' if uri
               else f'<div class="av fallback">{logo_html()}</div>')
     short = text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + "…"
-    st.markdown(f'{BUBBLE_CSS}<div class="gj" role="status" aria-live="polite">{avatar}<div class="bx"><div class="under"></div>'
+    # Se quita sola cuando termina de leerse la respuesta (voice.speak añade .bye); si no se lee en voz alta,
+    # se quita tras el tiempo que tomaría leerla. La siguiente respuesta crea un globo nuevo.
+    hide = 4 + len(text) * 0.09
+    nonce = time.time_ns()  # globo nuevo en cada respuesta, aunque el texto se repita
+    st.markdown(f'{BUBBLE_CSS}<div class="gj" data-n="{nonce}" style="--gj-hide:{hide:.1f}s" role="status" aria-live="polite">{avatar}<div class="bx"><div class="under"></div>'
                 f'<div class="bar"><small>{_esc(name)}</small><span>{_esc(short)}</span></div></div></div>',
                 unsafe_allow_html=True)

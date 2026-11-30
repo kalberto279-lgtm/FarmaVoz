@@ -143,6 +143,6 @@ def speak(answer_text: str, key: str, label: str = "Escuchar respuesta"):
     st.iframe(f"""<style>body{{margin:0;font-family:system-ui}}button{{border:1px solid #4C9BFF;background:#0A1630;color:#EAF2FF;
 font-weight:700;border-radius:12px;padding:8px 14px;cursor:pointer}}</style>
 <button id="b">{label}</button><script>
-const t=`{safe}`;const mute=v=>{{try{{parent.__fvSpeaking=v?Date.now()+t.length*90+3000:0}}catch(e){{}}}};function say(){{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=1.02;u.onstart=()=>mute(true);u.onend=u.onerror=()=>setTimeout(()=>mute(false),400);speechSynthesis.speak(u);}}
+const t=`{safe}`;const mute=v=>{{try{{parent.__fvSpeaking=v?Date.now()+t.length*90+3000:0}}catch(e){{}}}};function say(){{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=1.02;u.onstart=()=>mute(true);u.onend=u.onerror=()=>{{setTimeout(()=>mute(false),400);setTimeout(()=>{{try{{parent.document.querySelectorAll('.gj').forEach(e=>e.classList.add('bye'))}}catch(e){{}}}},700)}};speechSynthesis.speak(u);}}
 b.onclick=say; try{{say();}}catch(e){{}} // {key}
 </script>""", height=46)
