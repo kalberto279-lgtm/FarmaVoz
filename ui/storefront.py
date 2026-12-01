@@ -6,6 +6,7 @@ No muestra costos, lotes, ventas ni existencias exactas: eso queda en el panel d
 """
 import re
 import time
+from pathlib import Path
 
 import pandas as pd
 import streamlit as st
@@ -147,6 +148,9 @@ SLIDES = [
 ]
 
 
+EXPANDING_IMG = Path(__file__).resolve().parent / "static" / "actualizando.jpg"
+
+
 def money(v: float) -> str:
     return f"{config.CURRENCY}{v:,.2f}"
 
@@ -267,13 +271,10 @@ def header(db) -> None:
         with c_branch.popover("Sucursal", icon=":material/storefront:", width="stretch"):
             st.markdown("**Penguin Logistics · Sucursal central**  \nLunes a sábado 7:00 a. m. – 9:00 p. m.  \n"
                         "Domingo 8:00 a. m. – 6:00 p. m.")
-            st.caption("Los medicamentos están ordenados por pasillo según su categoría.")
-            st.markdown("  \n".join(f"Pasillo {n} · {cat}" for cat, n in sorted(
-                {"Analgésicos": 1, "Antibióticos": 2, "Antialérgicos": 3, "Respiratorio": 4, "Gastrointestinal": 5,
-                 "Cardiovascular": 6, "Diabetes": 7, "Vitaminas": 8, "Dermatología y primeros auxilios": 9}.items(),
-                key=lambda kv: kv[1])))
             st.info("Logistic Finway aún está trabajando con los pingüinos para expandirlos más.",
                     icon=":material/construction:")
+            if EXPANDING_IMG.exists():   # imagen solo local (arte de terceros, no se publica)
+                st.image(str(EXPANDING_IMG), width=220)
         n = sum(cart().values())
         with c_cart.popover(f"Mi pedido ({n})", icon=":material/shopping_cart:", width="stretch"):
             cart_panel(db)
