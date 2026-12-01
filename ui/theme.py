@@ -666,6 +666,12 @@ LOADING_CSS = """<style>
 .fv-load img { width:92px; height:41px; object-fit:cover; border-radius:10px; }
 body:has([data-testid="stStatusWidgetRunningIcon"], [data-testid="stStatusWidgetRunningManIcon"]) .fv-load {
   opacity:1; visibility:visible; transform:translate(-50%,0); transition:opacity .25s .35s, transform .25s .35s; }
+/* Con «animaciones desactivadas» en Windows el resto de la app no se anima, pero la pantalla de carga sí debe
+   verse (y quitarse sola), porque es lo que avisa que la app está cargando. */
+@media (prefers-reduced-motion: reduce) {
+  .splash.walk { display:grid !important; animation:splashOut 3.4s ease forwards !important; }
+  .splash.walk .dots::after { animation:fvdots 1.2s steps(4) infinite !important; }
+}
 </style>"""
 
 
@@ -723,7 +729,7 @@ BUBBLE_CSS = """<style>
 @keyframes gjout { to { opacity:0; transform:translateY(16px) } }
 @keyframes gjtext { from { opacity:0; clip-path:inset(0 100% 0 0) } to { opacity:1; clip-path:inset(0 0 0 0) } }
 @media (max-width:760px) { .gj { left:10px; right:10px; bottom:96px; max-width:none; } .gj .av { width:54px; height:54px; } }
-@media (prefers-reduced-motion: reduce) { .gj, .gj .bar span { animation:gjout .6s ease var(--gj-hide, 12s) forwards; } }
+@media (prefers-reduced-motion: reduce) { .gj, .gj .bar span { animation:gjout .6s ease calc(var(--gj-in, 0s) + var(--gj-hide, 12s)) forwards !important; } }
 </style>"""
 
 
