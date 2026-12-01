@@ -12,3 +12,4 @@ music/*
 # Imagen del personaje del asistente (arte de terceros): solo local, no se publica en el repositorio.
 ui/assets/penguin.*
 ui/assets/logo_local.*
+ui/static/cargando.gif

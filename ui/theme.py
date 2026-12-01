@@ -651,8 +651,38 @@ def logo_html(fallback_icon: str = "pill") -> str:
     return f'<img src="{uri}" alt="logo">' if uri else icon(fallback_icon, "#fff")
 
 
+# GIF de carga (ui/static/cargando.gif, solo local): se sirve como archivo estático para no reenviarlo en cada recarga.
+LOADING_GIF = Path(__file__).resolve().parent / "static" / "cargando.gif"
+LOADING_CSS = """<style>
+.splash.walk { animation-duration:3.4s; }
+.splash .gif { width:min(420px, 80vw); border-radius:18px; margin:0 auto 16px; display:block;
+  box-shadow:0 0 60px rgba(34,118,233,.55); border:1px solid rgba(76,155,255,.45); }
+.splash .dots::after { content:""; animation:fvdots 1.2s steps(4) infinite; }
+@keyframes fvdots { 0% { content:"" } 25% { content:"." } 50% { content:".." } 75% { content:"..." } }
+.fv-load { position:fixed; left:50%; top:14px; transform:translate(-50%,-12px); z-index:1000000; display:flex;
+  align-items:center; gap:10px; padding:6px 14px 6px 6px; border-radius:16px; background:rgba(0,0,0,.88);
+  border:1px solid rgba(76,155,255,.45); color:#EAF2FF; font-size:.82rem; font-weight:700; pointer-events:none;
+  opacity:0; visibility:hidden; transition:opacity .25s, transform .25s, visibility 0s .25s; }
+.fv-load img { width:92px; height:41px; object-fit:cover; border-radius:10px; }
+body:has([data-testid="stStatusWidgetRunningIcon"], [data-testid="stStatusWidgetRunningManIcon"]) .fv-load {
+  opacity:1; visibility:visible; transform:translate(-50%,0); transition:opacity .25s .35s, transform .25s .35s; }
+</style>"""
+
+
+def loading_indicator() -> None:
+    """Pingüinos caminando arriba de la pantalla mientras la app procesa (si existe el GIF)."""
+    if LOADING_GIF.exists():
+        st.markdown(f'{LOADING_CSS}<div class="fv-load" aria-hidden="true"><img src="app/static/cargando.gif" alt="">'
+                    f'<span class="dots">Cargando</span></div>', unsafe_allow_html=True)
+
+
 def splash(name: str, tagline: str) -> None:
-    """Intro de 2 s al abrir la app. No bloquea clics (pointer-events: none) y desaparece sola."""
+    """Intro al abrir la app. No bloquea clics (pointer-events: none) y desaparece sola."""
+    if LOADING_GIF.exists():   # pantalla de carga con los pingüinos caminando
+        st.markdown(f'{LOADING_CSS}<div class="splash walk"><div><img class="gif" src="app/static/cargando.gif" '
+                    f'alt="Cargando"><div class="tt">{_esc(name)}</div><div class="st"><span class="dots">'
+                    f'Cargando</span></div></div></div>', unsafe_allow_html=True)
+        return
     st.markdown(f'<div class="splash"><div><div class="lg">{logo_html()}</div><div class="tt">{_esc(name)}</div>'
                 f'<div class="st">{_esc(tagline)}</div></div></div>', unsafe_allow_html=True)
 

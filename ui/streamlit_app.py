@@ -24,6 +24,7 @@ st.set_page_config(page_title=config.APP_NAME, page_icon=":material/medication:"
                    initial_sidebar_state="expanded")
 setup_logging()
 theme.inject()
+theme.loading_indicator()
 st.markdown("<style>.brand .logo img{width:100%;height:100%;object-fit:cover}</style>", unsafe_allow_html=True)
 if st.query_params.get("noanim"):  # capturas de pantalla: muestra todo sin animaciones
     st.markdown("<style>*,*::before,*::after{animation:none!important;transition:none!important}</style>",
