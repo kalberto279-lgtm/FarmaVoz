@@ -172,7 +172,7 @@ button:disabled{opacity:.55;cursor:default;transform:none}
   // MP3 porque el audio original (HE-AAC v2) no suena en varios navegadores y celulares.
   // Para que suene en el instante del toque: la canción se descarga y decodifica en memoria (Web Audio) al abrir
   // la página, y el botón solo la arranca. Si el navegador no tiene Web Audio, se usa un <audio> normal.
-  const SRC = "musica.mp3?v=3";
+  const SRC = "musica.mp3?v=4";   // v4: sin el inicio casi en silencio (1.5 s)
   const note = document.createElement("p");
   note.className = "small";
   note.setAttribute("aria-live", "polite");
@@ -181,7 +181,7 @@ button:disabled{opacity:.55;cursor:default;transform:none}
   const blocked = () => { note.textContent = "El navegador no dejó sonar la música: sube el volumen e inténtalo otra vez."; };
 
   const AC = window.AudioContext || window.webkitAudioContext;
-  let ctx = null, buffer = null, source = null, fallback = null;
+  let ctx = null, buffer = null, source = null, gain = null, fallback = null;
   if (AC) {
     try {
       ctx = new AC();
@@ -205,7 +205,8 @@ button:disabled{opacity:.55;cursor:default;transform:none}
         if (source) { try { source.stop(); } catch (e) {} }
         source = ctx.createBufferSource();
         source.buffer = buffer;
-        source.connect(ctx.destination);
+        gain = ctx.createGain();
+        source.connect(gain).connect(ctx.destination);
         source.onended = () => { if (note.textContent.startsWith("♪")) note.textContent = ""; };
         source.start(0);
         playing();
@@ -214,6 +215,21 @@ button:disabled{opacity:.55;cursor:default;transform:none}
     }
     htmlAudio();   // aún no termina de cargar o no hay Web Audio
   };
+  // Cuando la ruleta se detiene, la música se corta (con un desvanecido corto para que no suene a golpe).
+  const stopMusic = () => {
+    if (source && gain && ctx) {
+      try {
+        const t = ctx.currentTime;
+        gain.gain.setValueAtTime(gain.gain.value, t);
+        gain.gain.linearRampToValueAtTime(0, t + 0.25);
+        source.stop(t + 0.3);
+      } catch (e) {}
+      source = null;
+    }
+    if (fallback && !fallback.paused) { try { fallback.pause(); } catch (e) {} }
+    note.textContent = "";
+  };
+
   // Los celulares exigen un toque para activar el sonido: el primer toque en cualquier parte lo deja listo.
   const unlock = () => { if (ctx && ctx.state === "suspended") ctx.resume(); };
   document.addEventListener("touchstart", unlock, {passive: true, once: true});
@@ -231,6 +247,7 @@ button:disabled{opacity:.55;cursor:default;transform:none}
     const base = angle - (angle % 360);
     btn.textContent = "Girando…";
     spinTo(base + 6 * 360 - (i * STEP + STEP / 2) + jitter, 5200, () => {
+      stopMusic();
       const c = code();
       show(k, c);
       if (TEST) { btn.disabled = false; btn.textContent = "Girar otra vez"; return; }
