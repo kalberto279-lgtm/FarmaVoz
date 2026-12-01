@@ -277,8 +277,9 @@ class StoreTests(BaseCase):
         self.assertIn("No encontré", store.describe(store.search(self.db, "zzzz"), "zzzz"))
         all_ = store.public_catalog(self.db)
         text = store.describe(all_, "medicinas")
-        self.assertIn("La más económica es Acetaminofén 500 mg a $2.50", text)
+        self.assertIn("opciones desde $2.50", text)
         self.assertNotIn("Toca", text)
+        self.assertLess(len(text), 90)   # una línea corta, no un párrafo
 
     def test_customer_questions(self):
         r = store.customer_answer(self.db, "¿Para qué sirve la amoxicilina?")

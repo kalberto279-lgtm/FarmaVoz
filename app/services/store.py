@@ -50,6 +50,8 @@ def search(conn, text: str = "", category: str | None = None) -> pd.DataFrame:
     q = assistant.normalize(text or "")
     if q:
         terms = {assistant.SYMPTOMS[w] for w in q.split() if w in assistant.SYMPTOMS}
+        if "dolor" in terms and terms & {"acidez", "garganta", "diarrea", "nausea"}:
+            terms.discard("dolor")   # «dolor de estómago» es estómago, no analgésicos en general
         # Palabras que sí filtran («jarabe», «loratadina»): sin síntomas, sin relleno y sin plural.
         rest = [w[:-1] if w.endswith("s") and len(w) > 4 else w for w in q.split()
                 if len(w) >= 3 and w not in assistant.STOPWORDS and w not in assistant.SYMPTOMS and w not in FILLER]
@@ -81,28 +83,21 @@ def _short(name: str) -> str:
 
 
 def describe(df: pd.DataFrame, text: str) -> str:
-    """Respuesta hablada del asistente para una búsqueda: informa sin elegir por el cliente."""
+    """Respuesta corta del asistente para una búsqueda (una línea): cuántas opciones, desde qué precio y dónde."""
     q = (text or "").strip()
     if df.empty:
-        return f"No encontré «{q}». Prueba con otro nombre o dime qué sientes, por ejemplo «algo para la tos»."
+        return f"No encontré «{q}». Prueba con otro nombre."
     avail = df[df["available"]]
-    rx = int(df["requires_prescription"].sum())
-    rx_txt = (" Requiere receta." if rx else "") if len(df) == 1 else \
-        (" Todas requieren receta." if rx == len(df) else f" {rx} de ellas requieren receta." if rx > 1 else " Una requiere receta." if rx == 1 else "")
-    if len(df) == 1:
-        r = df.iloc[0]
-        where = r["location"] or "en caja"
-        state = f"disponible en {where}" if r["available"] else "agotado por ahora"
-        return f"Tengo {_short(r['name'])} a ${r['price']:.2f}, {state}.{rx_txt}"
     if avail.empty:
-        return f"Encontré {len(df)} opciones para «{q}», pero ahora están agotadas. Pregunta en caja por alternativas."
-    cheap = avail.loc[avail["price"].idxmin()]
+        return "Ahora están agotadas. Pregunta en caja por otra opción."
+    kinds = avail["name"].map(_short).nunique()   # el mismo medicamento de varios laboratorios cuenta una vez
     aisles = _aisles(avail["location"])
-    count = "todas disponibles" if len(avail) == len(df) else f"{len(avail)} disponibles"
-    lo, hi = avail["price"].min(), avail["price"].max()
-    prices = f" Los precios van de ${lo:.2f} a ${hi:.2f}." if hi > lo else ""
-    return (f"Encontré {len(df)} opciones para «{q}», {count}{' ' + aisles if aisles else ''}.{prices} "
-            f"La más económica es {_short(cheap['name'])} a ${cheap['price']:.2f}.{rx_txt}")
+    where = f", {aisles}" if aisles else ""
+    if kinds == 1:
+        r = avail.loc[avail["price"].idxmin()]
+        rx = " Requiere receta." if r["requires_prescription"] else ""
+        return f"Tengo {_short(r['name'])} a ${r['price']:.2f}{where}.{rx}"
+    return f"Tengo {kinds} opciones desde ${avail['price'].min():.2f}{where}."
 
 
 # ── Agregar al pedido por voz («agrega dos loratadina») ──────────────────
