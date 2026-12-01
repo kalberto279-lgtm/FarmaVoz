@@ -170,21 +170,54 @@ button:disabled{opacity:.55;cursor:default;transform:none}
 
   // Música de la ruleta: empieza desde el inicio con cada giro (el toque del botón permite reproducir audio).
   // MP3 porque el audio original (HE-AAC v2) no suena en varios navegadores y celulares.
-  const music = new Audio("musica.mp3?v=2");
-  music.preload = "auto";
+  // Para que suene en el instante del toque: la canción se descarga y decodifica en memoria (Web Audio) al abrir
+  // la página, y el botón solo la arranca. Si el navegador no tiene Web Audio, se usa un <audio> normal.
+  const SRC = "musica.mp3?v=3";
   const note = document.createElement("p");
   note.className = "small";
   note.setAttribute("aria-live", "polite");
   document.querySelector(".act").insertBefore(note, document.getElementById("result"));
-  music.addEventListener("playing", () => { note.textContent = "♪ Sonando la música de la ruleta"; });
-  music.addEventListener("ended", () => { note.textContent = ""; });
-  const playMusic = () => {
+  const playing = () => { note.textContent = "♪ Sonando la música de la ruleta"; };
+  const blocked = () => { note.textContent = "El navegador no dejó sonar la música: sube el volumen e inténtalo otra vez."; };
+
+  const AC = window.AudioContext || window.webkitAudioContext;
+  let ctx = null, buffer = null, source = null, fallback = null;
+  if (AC) {
     try {
-      music.currentTime = 0;
-      const p = music.play();
-      if (p && p.catch) p.catch(() => { note.textContent = "El navegador no dejó sonar la música: revisa que el teléfono no esté en silencio."; });
-    } catch (e) {}
+      ctx = new AC();
+      fetch(SRC).then(r => r.arrayBuffer())
+        .then(data => new Promise((ok, bad) => ctx.decodeAudioData(data, ok, bad)))
+        .then(b => { buffer = b; })
+        .catch(() => { ctx = null; });
+    } catch (e) { ctx = null; }
+  }
+  const htmlAudio = () => {
+    if (!fallback) { fallback = new Audio(SRC); fallback.preload = "auto"; }
+    try { fallback.currentTime = 0; const p = fallback.play(); if (p && p.then) p.then(playing, blocked); else playing(); }
+    catch (e) { blocked(); }
   };
+  if (!AC) { fallback = new Audio(SRC); fallback.preload = "auto"; }   // sin Web Audio: al menos precargar
+
+  const playMusic = () => {
+    if (ctx && buffer) {
+      try {
+        if (ctx.state === "suspended") ctx.resume();
+        if (source) { try { source.stop(); } catch (e) {} }
+        source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(ctx.destination);
+        source.onended = () => { if (note.textContent.startsWith("♪")) note.textContent = ""; };
+        source.start(0);
+        playing();
+        return;
+      } catch (e) {}
+    }
+    htmlAudio();   // aún no termina de cargar o no hay Web Audio
+  };
+  // Los celulares exigen un toque para activar el sonido: el primer toque en cualquier parte lo deja listo.
+  const unlock = () => { if (ctx && ctx.state === "suspended") ctx.resume(); };
+  document.addEventListener("touchstart", unlock, {passive: true, once: true});
+  document.addEventListener("pointerdown", unlock, {once: true});
 
   btn.addEventListener("click", () => {
     if (btn.disabled) return;
