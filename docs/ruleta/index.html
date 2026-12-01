@@ -165,8 +165,16 @@ button:disabled{opacity:.55;cursor:default;transform:none}
     btn.textContent = "Ya giraste la ruleta";
   }
 
+  // Música de la ruleta: empieza desde el inicio con cada giro (el toque del botón permite reproducir audio).
+  const music = new Audio("musica.mp4");
+  music.preload = "auto";
+  const playMusic = () => {
+    try { music.currentTime = 0; const p = music.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  };
+
   btn.addEventListener("click", () => {
     if (btn.disabled) return;
+    playMusic();
     btn.disabled = true;
     out.innerHTML = "";
     const k = pick();
