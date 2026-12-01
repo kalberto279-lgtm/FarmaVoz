@@ -272,6 +272,8 @@ def header(db) -> None:
                 {"Analgésicos": 1, "Antibióticos": 2, "Antialérgicos": 3, "Respiratorio": 4, "Gastrointestinal": 5,
                  "Cardiovascular": 6, "Diabetes": 7, "Vitaminas": 8, "Dermatología y primeros auxilios": 9}.items(),
                 key=lambda kv: kv[1])))
+            st.info("Logistic Finway aún está trabajando con los pingüinos para expandirlos más.",
+                    icon=":material/construction:")
         n = sum(cart().values())
         with c_cart.popover(f"Mi pedido ({n})", icon=":material/shopping_cart:", width="stretch"):
             cart_panel(db)
