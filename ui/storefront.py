@@ -566,7 +566,7 @@ if (!window.__plIntro) {
   }, 1000);
   ["pointerdown", "keydown", "touchstart"].forEach(e => document.addEventListener(e, wake, true));
   if (C) {
-    s.ctx = new C(); s.gain = s.ctx.createGain(); s.gain.gain.value = 0.7; s.gain.connect(s.ctx.destination);
+    s.ctx = new C(); s.gain = s.ctx.createGain(); s.gain.gain.value = 1.0; s.gain.connect(s.ctx.destination);
     fetch("app/static/intro.mp3").then(r => r.arrayBuffer())
       .then(d => new Promise((ok, bad) => s.ctx.decodeAudioData(d, ok, bad))).then(b => { s.buf = b; start(); })
       .catch(() => {});
