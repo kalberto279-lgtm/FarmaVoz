@@ -534,11 +534,72 @@ GATE_CSS = """<style>
 </style>"""
 
 
+INTRO_SONG = Path(__file__).resolve().parent / "static" / "intro.mp3"   # solo local (música de terceros)
+
+# El reproductor se instala en la página principal (no dentro del iframe, que Streamlit borra al recargar) para que
+# la música siga sonando en bucle mientras la pantalla de entrada espera. Web Audio repite sin hueco entre vueltas.
+# Si el navegador bloquea el sonido hasta que la persona toque algo, arranca con el primer toque en la pantalla.
+_INTRO_JS = r"""
+if (!window.__plIntro) {
+  const C = window.AudioContext || window.webkitAudioContext;
+  const s = { ctx: null, gain: null, src: null, buf: null, on: true };
+  const start = () => {
+    if (!s.on || !s.buf || s.src) return;
+    if (s.ctx.state === "suspended") s.ctx.resume();
+    s.src = s.ctx.createBufferSource(); s.src.buffer = s.buf; s.src.loop = true;
+    s.src.connect(s.gain); s.src.start(0);
+  };
+  const hint = document.createElement("div");
+  hint.textContent = "♪ Toca la pantalla para activar la música";
+  hint.style.cssText = "position:fixed;left:50%;top:22px;transform:translateX(-50%);z-index:1000001;padding:8px 16px;"
+    + "border-radius:999px;background:rgba(0,0,0,.75);border:1px solid rgba(76,155,255,.5);color:#9CC7FF;"
+    + "font:600 14px system-ui,sans-serif;pointer-events:none;display:none";
+  document.body.appendChild(hint);
+  const wake = () => {
+    if (s.ctx && s.ctx.state === "suspended") s.ctx.resume();
+    hint.style.display = "none"; start();
+  };
+  const check = setInterval(() => {
+    const blocked = s.on && s.ctx && s.ctx.state !== "running";
+    hint.style.display = blocked ? "block" : "none";
+    if (!s.on) clearInterval(check);
+  }, 1000);
+  ["pointerdown", "keydown", "touchstart"].forEach(e => document.addEventListener(e, wake, true));
+  if (C) {
+    s.ctx = new C(); s.gain = s.ctx.createGain(); s.gain.gain.value = 0.7; s.gain.connect(s.ctx.destination);
+    fetch("app/static/intro.mp3").then(r => r.arrayBuffer())
+      .then(d => new Promise((ok, bad) => s.ctx.decodeAudioData(d, ok, bad))).then(b => { s.buf = b; start(); })
+      .catch(() => {});
+  }
+  s.stop = () => {
+    s.on = false;
+    hint.remove();
+    ["pointerdown", "keydown", "touchstart"].forEach(e => document.removeEventListener(e, wake, true));
+    if (s.src && s.ctx) {
+      const t = s.ctx.currentTime;
+      s.gain.gain.setValueAtTime(s.gain.gain.value, t); s.gain.gain.linearRampToValueAtTime(0, t + 0.8);
+      s.src.stop(t + 0.85); s.src = null;
+    }
+  };
+  window.__plIntro = s;
+}
+"""
+
+
+def _run_in_page(js: str, key: str) -> None:
+    """Ejecuta `js` en la página principal desde un iframe invisible (mismo origen)."""
+    code = js.replace("\\", "\\\\").replace("`", "\\`").replace("${", "\\${")
+    with st.container(key=key, height=1, border=False):
+        st.iframe(f"<script>try{{const d=parent.document,e=d.createElement('script');e.textContent=`{code}`;"
+                  f"d.head.appendChild(e);}}catch(x){{}}</script>", height=1)
+
+
 def enter() -> None:
     """Botón «Ingresar»: entra a la tienda y el pingüino saluda (ya con un toque, así el navegador deja hablar)."""
     st.session_state.sf_entered = True
     st.session_state.splash_done = True
     st.session_state.sf_greet = True
+    st.session_state.sf_stop_intro = True
 
 
 def entry_gate() -> None:
@@ -549,6 +610,8 @@ def entry_gate() -> None:
                 f'<div class="st"><span class="dots">Cargando</span></div></div></div>', unsafe_allow_html=True)
     with st.container(key="sf_gate_btn"):
         st.button("Ingresar", icon=":material/login:", key="sf_enter", on_click=enter, width="stretch")
+    if INTRO_SONG.exists():   # música de la pantalla de carga, en bucle
+        _run_in_page(_INTRO_JS, "sf_intro_music")
 
 
 def render(db) -> None:
@@ -558,6 +621,8 @@ def render(db) -> None:
         return
     first = False   # la pantalla de entrada ya hizo de inicio; el saludo llega con sf_greet
     st.session_state.splash_done = True
+    if st.session_state.pop("sf_stop_intro", False):   # al entrar, la música de la pantalla de carga se apaga suave
+        _run_in_page("if (window.__plIntro) window.__plIntro.stop();", "sf_intro_stop")
     st.markdown(CSS + hint_css(), unsafe_allow_html=True)
     with st.container(key="sf_fab"):
         with st.container(key="sf_hint"):
