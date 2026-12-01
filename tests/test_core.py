@@ -280,6 +280,16 @@ class StoreTests(BaseCase):
         self.assertIn("La más económica es Acetaminofén 500 mg a $2.50", text)
         self.assertNotIn("Toca", text)
 
+    def test_customer_questions(self):
+        r = store.customer_answer(self.db, "¿Para qué sirve la amoxicilina?")
+        self.assertEqual(r["go"], "product")
+        self.assertIn("Requiere receta", r["say"])
+        self.assertIn("Abrimos", store.customer_answer(self.db, "¿A qué hora abren?")["say"])
+        self.assertEqual(store.customer_answer(self.db, "Muéstrame mi pedido")["go"], "cart")
+        self.assertEqual(store.customer_answer(self.db, "Volver al inicio")["go"], "home")
+        self.assertIsNone(store.customer_answer(self.db, "algo para la tos"))   # eso sigue siendo una búsqueda
+        self.assertNotIn("unidades", store.customer_answer(self.db, "¿Tienen amoxicilina?")["say"])  # sin existencias
+
     def test_voice_add_to_cart(self):
         self.assertIsNone(store.parse_add("algo para la tos"))
         self.assertEqual(store.parse_add("agrega dos amoxicilina al carrito"), (2, "amoxicilina"))

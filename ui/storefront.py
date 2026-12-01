@@ -243,12 +243,31 @@ def make_on_heard(db):
             go_staff()
             return
         close_product()
+        st.session_state.pop("sf_show_cart", None)        # otra petición: se cierra el pedido abierto por voz
         context = st.session_state.pop("sf_pick", None)   # le estábamos preguntando «¿Cuál quieres agregar?»
         parsed = store.parse_add(text)                   # «agrega dos loratadina 10 mg»
         if parsed is None and context is not None:       # respuesta a esa pregunta: «la de 10 miligramos»
             parsed = store.parse_add("agrega " + text)
         if parsed:
             voice_add(db, *parsed, context=context or "")
+            return
+        # Preguntas sobre la farmacia o un medicamento, o pedidos de ir a una sección.
+        if reply := store.customer_answer(db, text):
+            go = reply.get("go")
+            if go == "product":
+                open_ficha(reply["pid"])
+            elif go == "home":
+                st.session_state.sf_q = ""
+                st.session_state.sf_cat = "Todas"
+                st.session_state.sf_scroll = True
+            elif go == "cat":
+                st.session_state.sf_q = ""
+                st.session_state.sf_cat = reply["cat"]
+                st.session_state.sf_limit = PAGE_SIZE
+            elif go == "cart":
+                st.session_state.sf_show_cart = True
+                st.session_state.sf_scroll = True
+            st.session_state.sf_say = reply["say"]
             return
         # La voz solo busca: muestra las opciones y la persona elige cuál quiere (no se selecciona nada sola).
         st.session_state.sf_q = text
@@ -282,7 +301,7 @@ def header(db) -> None:
                        help="Acceso para cajeros y administradores")
 
 
-def cart_panel(db) -> None:
+def cart_panel(db, suffix: str = "") -> None:
     c = cart()
     if not c:
         st.caption("Tu pedido está vacío. Toca «Agregar» en el medicamento que elijas.")
@@ -294,18 +313,19 @@ def cart_panel(db) -> None:
         needs_rx |= bool(p["requires_prescription"])
         a, b = st.columns([5, 1], vertical_alignment="center")
         a.markdown(f"**{qty} × {theme._esc(p['name'])}**  \n{money(p['price'] * qty)}")
-        b.button("", icon=":material/delete:", key=f"sf_rm_{pid}", on_click=remove_from_cart, args=(pid,),
+        b.button("", icon=":material/delete:", key=f"sf_rm_{pid}{suffix}", on_click=remove_from_cart, args=(pid,),
                  help="Quitar")
     st.markdown(f"### Total {money(total)}")
     if needs_rx:
         st.warning("Tu pedido incluye medicamentos con receta: preséntala en caja.", icon=":material/description:")
-    with st.form("sf_checkout", border=False):
-        name = st.text_input("Tu nombre", placeholder="Ana López")
-        phone = st.text_input("Teléfono (opcional)", placeholder="7777-8888")
+    with st.form(f"sf_checkout{suffix}", border=False):
+        name = st.text_input("Tu nombre", placeholder="Ana López", key=f"sf_name{suffix}")
+        phone = st.text_input("Teléfono (opcional)", placeholder="7777-8888", key=f"sf_phone{suffix}")
         if st.form_submit_button("Apartar y recoger en caja", type="primary", icon=":material/check:", width="stretch"):
             try:
                 st.session_state.sf_ticket = (store.create_order(db, c, name, phone), needs_rx)
                 st.session_state.sf_cart = {}
+                st.session_state.pop("sf_show_cart", None)
                 st.rerun()
             except FarmaVozError as exc:
                 st.error(str(exc), icon=":material/error:")
@@ -488,16 +508,60 @@ def hint_css() -> str:
 </style>"""
 
 
+GATE_CSS = """<style>
+.sf-gate { position:fixed; inset:0; z-index:999990; display:grid; place-items:center; pointer-events:none;
+  background:radial-gradient(circle at 50% 42%,#0A1E4A 0%,#000 70%); }
+.sf-gate .in { text-align:center; padding:0 16px; margin-top:-90px; }
+.sf-gate .gif { width:min(460px, 86vw); border-radius:18px; display:block; margin:0 auto 18px;
+  box-shadow:0 0 70px rgba(34,118,233,.55); border:1px solid rgba(76,155,255,.45); }
+.sf-gate .lg { width:120px; height:120px; margin:0 auto 18px; border-radius:30px; overflow:hidden; }
+.sf-gate .lg img { width:100%; height:100%; object-fit:cover; }
+.sf-gate .tt { color:#fff; font-weight:800; font-size:clamp(1.3rem, 3vw, 1.8rem); text-transform:uppercase; letter-spacing:.06em; }
+.sf-gate .st { color:#9CC7FF; margin-top:6px; font-size:1rem; }
+.sf-gate .dots::after { content:""; animation:fvdots 1.2s steps(4) infinite; }
+@keyframes fvdots { 0% { content:"" } 25% { content:"." } 50% { content:".." } 75% { content:"..." } }
+.st-key-sf_gate_btn { position:fixed; left:50%; bottom:max(9vh, 40px); transform:translateX(-50%); z-index:999995;
+  width:min(320px, 80vw); animation:sfgatein .6s ease 2.5s both; }
+.st-key-sf_gate_btn button { width:100%; min-height:58px; border-radius:18px; font-size:1.2rem; font-weight:800;
+  background:linear-gradient(180deg,#2C7BFF,#1456DC); color:#fff; border:0; box-shadow:0 8px 0 #0A2F80, 0 0 40px rgba(34,118,233,.6); }
+.st-key-sf_gate_btn button p { font-size:1.2rem; font-weight:800; }
+@keyframes sfgatein { from { opacity:0; transform:translate(-50%, 16px) } to { opacity:1; transform:translateX(-50%) } }
+@media (prefers-reduced-motion: reduce) {
+  .st-key-sf_gate_btn { animation:sfgatein .6s ease 2.5s both !important; }
+  .sf-gate .dots::after { animation:fvdots 1.2s steps(4) infinite !important; }
+}
+[data-testid="stSidebar"], [data-testid="stHeader"] { display:none !important; }
+</style>"""
+
+
+def enter() -> None:
+    """Botón «Ingresar»: entra a la tienda y el pingüino saluda (ya con un toque, así el navegador deja hablar)."""
+    st.session_state.sf_entered = True
+    st.session_state.splash_done = True
+    st.session_state.sf_greet = True
+
+
+def entry_gate() -> None:
+    """Pantalla de carga con los pingüinos caminando: se queda así hasta que alguien toca «Ingresar»."""
+    art = ('<img class="gif" src="app/static/cargando.gif" alt="Pingüinos caminando">' if theme.LOADING_GIF.exists()
+           else f'<div class="lg">{theme.logo_html()}</div>')
+    st.markdown(f'{GATE_CSS}<div class="sf-gate"><div class="in">{art}<div class="tt">{theme._esc(config.APP_NAME)}</div>'
+                f'<div class="st"><span class="dots">Cargando</span></div></div></div>', unsafe_allow_html=True)
+    with st.container(key="sf_gate_btn"):
+        st.button("Ingresar", icon=":material/login:", key="sf_enter", on_click=enter, width="stretch")
+
+
 def render(db) -> None:
     """Página completa de la tienda."""
-    first = not st.session_state.get("splash_done")
-    if first and not st.query_params.get("nosplash"):
-        theme.splash(config.APP_NAME, config.TAGLINE)
+    if not st.session_state.get("sf_entered") and not st.query_params.get("nosplash"):
+        entry_gate()
+        return
+    first = False   # la pantalla de entrada ya hizo de inicio; el saludo llega con sf_greet
     st.session_state.splash_done = True
     st.markdown(CSS + hint_css(), unsafe_allow_html=True)
     with st.container(key="sf_fab"):
         with st.container(key="sf_hint"):
-            st.button("Puedes preguntar por tu medicamento con tu voz", key="sf_hint_btn", on_click=greet,
+            st.button("Pregúntame lo que quieras de la farmacia con tu voz", key="sf_hint_btn", on_click=greet,
                       help="Toca para que el asistente te explique cómo preguntarle")
         voice.voice_mic(key="sf_mic", lang=config.SPEECH_LANGUAGE, auto=True, on_heard=make_on_heard(db))
     if first or st.session_state.pop("sf_greet", False):
@@ -524,6 +588,13 @@ def render(db) -> None:
         st.markdown(f'<div class="sf-ticket">Tu número de turno<b>{code}</b>Preséntalo en caja para pagar y recoger tu '
                     f'pedido.{" Lleva tu receta médica." if rx else ""}</div>', unsafe_allow_html=True)
         st.button("Listo", icon=":material/done:", on_click=lambda: st.session_state.pop("sf_ticket", None))
+    if st.session_state.get("sf_show_cart"):   # «muéstrame mi pedido» por voz: el pedido abierto arriba
+        with st.container(border=True, key="sf_cart_inline"):
+            a, b = st.columns([6, 1], vertical_alignment="center")
+            a.markdown("#### Tu pedido")
+            b.button("Cerrar", icon=":material/close:", key="sf_cart_close",
+                     on_click=lambda: st.session_state.pop("sf_show_cart", None))
+            cart_panel(db, "_voz")
     if st.session_state.pop("sf_scroll", False):
         scroll_top()
     if pid := st.session_state.get("sf_pid"):

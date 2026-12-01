@@ -195,6 +195,115 @@ def options(df: pd.DataFrame) -> pd.DataFrame:
     return df.drop_duplicates("_s").drop(columns="_s").sort_values(["available", "name"], ascending=[False, True])
 
 
+# ── Preguntas de los clientes por voz ─────────────────────────────────────
+HOURS = "Abrimos de lunes a sábado de 7 de la mañana a 9 de la noche, y el domingo de 8 de la mañana a 6 de la tarde."
+_GENERIC = {"tabletas", "tableta", "capsulas", "jarabe", "suspension", "crema", "gotas", "sobres", "blandas", "frasco",
+            "acido", "sodico", "potasico", "hidroxido", "sales", "tiras", "vendas", "alcohol", "calcio"}
+
+
+def _vocab(df: pd.DataFrame) -> set[str]:
+    """Palabras que nombran un medicamento concreto (nombre comercial o principio activo)."""
+    words = set()
+    for text in pd.concat([df["name"].map(_short), df["active_ingredient"]]):
+        words |= {w for w in assistant.normalize(text).split() if len(w) >= 5 and not w.isdigit()}
+    return words - _GENERIC
+
+
+def _says(q: str, *stems: str) -> bool:
+    return any(re.search(rf"\b{s}", q) for s in stems)
+
+
+def customer_answer(conn, text: str) -> dict | None:
+    """Responde una pregunta de un cliente sobre la farmacia, o indica a dónde llevarlo.
+
+    Devuelve {"say": texto, "go": destino, ...} o None si es una búsqueda normal de medicamentos.
+    Destinos: "cart" (su pedido), "home" (inicio), "cat" (categoría), "product" (ficha), "staff".
+    Nunca revela costos ni existencias exactas: solo lo que el cliente necesita saber.
+    """
+    q = assistant.normalize(text)
+    if not q:
+        return None
+    df = public_catalog(conn)
+
+    # 1) Llevar a una sección.
+    if _says(q, "mi pedido", "mi carrito", "el carrito", "mi canasta", "ver pedido", "ver carrito", "que llevo",
+             "que tengo en"):
+        return {"say": "Aquí está tu pedido. Escribe tu nombre y toca «Apartar y recoger en caja».", "go": "cart"}
+    if _says(q, "inicio", "pagina principal", "volver", "regresar", "empezar de nuevo", "limpiar"):
+        return {"say": "Listo, volvimos al inicio. ¿Qué medicamento buscas?", "go": "home"}
+    for cat in sorted(df["category"].unique()):
+        c = assistant.normalize(cat)
+        if _says(q, c.split()[0][:-1] if c.endswith("s") else c.split()[0]) and _says(q, "ver", "muestra", "abre",
+                                                                                         "categoria", "seccion", "pasillo de"):
+            n = int((df["category"] == cat).sum())
+            return {"say": f"Te muestro {cat}: {n} productos.", "go": "cat", "cat": cat}
+
+    # 2) Preguntas sobre la farmacia.
+    if _says(q, "horario", "hora abren", "hora cierran", "que hora", "abierto", "abren", "cierran", "domingo"):
+        return {"say": HOURS}
+    if _says(q, "donde queda", "donde estan", "direccion", "ubicacion de la farmacia", "sucursal", "como llego"):
+        return {"say": "Estamos en la sucursal central de Penguin Logistics. Los medicamentos están ordenados por "
+                       "pasillo según su categoría. " + HOURS}
+    if _says(q, "domicilio", "envio", "envian", "delivery", "a mi casa", "llevan"):
+        return {"say": "Por ahora no hacemos envíos a domicilio. Puedes apartar tu pedido aquí y recogerlo en caja."}
+    if _says(q, "como pago", "formas de pago", "metodo de pago", "tarjeta", "efectivo", "donde pago", "como compro",
+             "como hago", "como aparto", "como funciona", "como pido"):
+        return {"say": "Busca tu medicamento, toca «Agregar» o dime «agrega» y su nombre. Luego abre «Mi pedido», "
+                       "escribe tu nombre y te doy un número de turno. Pagas y recoges en caja."}
+    if _says(q, "receta") and not (set(q.split()) & _vocab(df)):
+        return {"say": "Algunos medicamentos, como los antibióticos, requieren receta médica. Puedes apartarlos aquí, "
+                       "pero debes presentar la receta en caja para llevarlos."}
+    if _says(q, "quien eres", "como te llamas", "que eres", "que puedes", "que haces", "ayuda", "que te puedo"):
+        return {"say": "Soy Pingüi, el asistente de Penguin Logistics. Pregúntame por un medicamento o un síntoma, "
+                       "«¿para qué sirve la loratadina?», «¿dónde está el ibuprofeno?», o dime «agrega dos "
+                       "acetaminofén de 500»."}
+    # 3) Preguntas sobre un medicamento concreto («¿para qué sirve la loratadina?»): responde y abre su ficha.
+    words = {w[:-1] if w.endswith("s") and len(w) > 5 else w for w in q.split()}
+    named = words & _vocab(df)
+    asks = _says(q, "para que", "sirve", "como se toma", "como tomo", "como tomar", "como lo tomo", "dosis",
+                 "cada cuanto", "efecto", "contraindic", "hace dano", "donde esta", "donde encuentro", "donde hay",
+                 "en que pasillo", "cuanto cuesta", "precio", "cuanto vale", "tienen", "hay", "venden",
+                 "equivalente", "generico", "mas barato", "mas economico", "receta")
+    hits = df[df.apply(lambda r: bool(named & set(assistant.normalize(f"{_short(r['name'])} {r['active_ingredient']}")
+                                                   .split())), axis=1)] if named and asks else df.iloc[0:0]
+    if hits.empty:
+        # 4) Cortesías, solo si no preguntó nada más («buenas tardes, ¿tienen loratadina?» responde lo de la loratadina).
+        if _says(q, "gracias"):
+            return {"say": "Con gusto. Si necesitas algo más, aquí estoy."}
+        if _says(q, "hola", "buenos dias", "buenas tardes", "buenas noches") and len(q.split()) <= 3:
+            return {"say": "¡Hola! Pregunta lo que necesitas, sin necesidad de escribir."}
+        return None
+    avail = hits[hits["available"]]
+    pool = avail if not avail.empty else hits
+    base = pool.loc[pool["name"].map(lambda n: len(_short(n))).idxmin()]   # el producto «base», el más simple
+    info = inventory.drug_info(conn, base["active_ingredient"]) or {}
+    name, ing = _short(base["name"]), base["active_ingredient"]
+    rx = " Requiere receta médica." if base["requires_prescription"] else " Es de venta libre."
+    go = {"go": "product", "pid": int(base["id"])}
+    if _says(q, "como se toma", "como tomo", "como tomar", "como lo tomo", "dosis", "cada cuanto"):
+        say = f"{ing}: {info.get('how_to_take', 'según indicación médica.')} Consulta siempre a tu médico."
+    elif _says(q, "efecto", "contraindic", "hace dano"):
+        say = f"Efectos posibles de {ing}: {info.get('side_effects', 'sin datos.')} {info.get('recommendations', '')}"
+    elif _says(q, "donde esta", "donde encuentro", "donde hay", "en que pasillo"):
+        say = f"{name} está en {base['location']}." if base["location"] else f"Pregunta por {name} en caja."
+    elif _says(q, "equivalente", "generico", "mas barato", "mas economico"):
+        same = df[(df["active_ingredient"] == ing) & df["available"]].sort_values("price")
+        say = (f"Hay {len(same)} opciones con {ing}. La más económica es {_short(same.iloc[0]['name'])} a "
+               f"${same.iloc[0]['price']:.2f}." if len(same) else f"Ahora no tengo opciones de {ing} disponibles.")
+    elif _says(q, "cuanto cuesta", "precio", "cuanto vale"):
+        lo, hi = pool["price"].min(), pool["price"].max()
+        say = (f"{name} cuesta ${base['price']:.2f}." + (f" Según la presentación, va de ${lo:.2f} a ${hi:.2f}."
+                                                        if hi > lo else ""))
+    elif _says(q, "receta"):
+        say = f"{name}:{rx}"
+    elif _says(q, "tienen", "hay", "venden") and not _says(q, "para que", "sirve"):
+        say = (f"Sí, tenemos {name} a ${base['price']:.2f}, en {base['location']}.{rx}" if base["available"]
+               else f"{name} está agotado por ahora. Pregunta en caja por una alternativa.")
+    else:
+        say = f"{ing} sirve para: {base['indication']}. {info.get('medical_use', '')}{rx}"
+    return {"say": re.sub(r"\s+", " ", say).strip(), **go}
+
+
 def best_match(conn, text: str) -> int | None:
     """El medicamento concreto que el cliente nombró (para abrir su ficha), o None si pidió algo general."""
     q = assistant.normalize(text)
