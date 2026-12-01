@@ -152,7 +152,7 @@ button:disabled{opacity:.55;cursor:default;transform:none}
   // Modo prueba (enlace con #prueba): giros ilimitados y no se guarda nada. El enlace normal sigue siendo un giro por persona.
   // POR AHORA todos pueden girar varias veces (fase de pruebas). Para volver a un giro por persona:
   // cambiar UNLIMITED a false; entonces solo el enlace con #prueba permite girar varias veces.
-  const UNLIMITED = true;
+  const UNLIMITED = false;
   const TEST = UNLIMITED || location.hash === "#prueba";
   if (TEST && !UNLIMITED) {
     const tag = document.createElement("p");
