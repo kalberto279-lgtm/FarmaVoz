@@ -92,8 +92,9 @@ button:disabled{opacity:.55;cursor:default;transform:none}
 {
   // Premios: un dulce o un medicamento.
   const PRIZES = {
-    dulce: {label: "DULCE", color: "#ff4f9a", weight: 70, title: "¡Ganaste un dulce!", text: "Pídelo en caja mostrando este código."},
-    med:   {label: "MEDICAMENTO", color: "#1456dc", weight: 30, title: "¡Ganaste un medicamento!", text: "Muestra este código en caja y te entregan tu medicamento de regalo."}
+    // Probabilidades internas (no se muestran): medicamento 0.1 % (1 de cada 1000 giros), dulce 99.9 %.
+    dulce: {label: "DULCE", color: "#ff4f9a", weight: 999, title: "¡Ganaste un dulce!", text: "Pídelo en caja mostrando este código."},
+    med:   {label: "MEDICAMENTO", color: "#1456dc", weight: 1, title: "¡Ganaste un medicamento!", text: "Muestra este código en caja y te entregan tu medicamento de regalo."}
   };
   const SEGS = ["dulce","med","dulce","med","dulce","med","dulce","med"];
   const N = SEGS.length, STEP = 360 / N, C = 300, R = 262;
@@ -243,7 +244,10 @@ button:disabled{opacity:.55;cursor:default;transform:none}
     const k = pick();
     const options = SEGS.map((s, i) => s === k ? i : -1).filter(i => i >= 0);
     const i = options[Math.floor(Math.random() * options.length)];
-    const jitter = (Math.random() - .5) * STEP * .6;
+    // Con dulce, la ruleta se detiene casi en el borde con «Medicamento»: parece que estuvo a punto de tocar.
+    const jitter = k === "dulce"
+      ? (Math.random() < .5 ? -1 : 1) * STEP * (.5 - (.04 + Math.random() * .1))
+      : (Math.random() - .5) * STEP * .6;
     const base = angle - (angle % 360);
     btn.textContent = "Girando…";
     spinTo(base + 6 * 360 - (i * STEP + STEP / 2) + jitter, 5200, () => {
