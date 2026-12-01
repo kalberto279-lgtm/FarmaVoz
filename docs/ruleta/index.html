@@ -149,8 +149,11 @@ button:disabled{opacity:.55;cursor:default;transform:none}
   };
 
   // Modo prueba (enlace con #prueba): giros ilimitados y no se guarda nada. El enlace normal sigue siendo un giro por persona.
-  const TEST = location.hash === "#prueba";
-  if (TEST) {
+  // POR AHORA todos pueden girar varias veces (fase de pruebas). Para volver a un giro por persona:
+  // cambiar UNLIMITED a false; entonces solo el enlace con #prueba permite girar varias veces.
+  const UNLIMITED = true;
+  const TEST = UNLIMITED || location.hash === "#prueba";
+  if (TEST && !UNLIMITED) {
     const tag = document.createElement("p");
     tag.className = "small";
     tag.textContent = "Modo prueba: puedes girar las veces que quieras. Los clientes usan el enlace normal.";
@@ -166,10 +169,21 @@ button:disabled{opacity:.55;cursor:default;transform:none}
   }
 
   // Música de la ruleta: empieza desde el inicio con cada giro (el toque del botón permite reproducir audio).
-  const music = new Audio("musica.mp4");
+  // MP3 porque el audio original (HE-AAC v2) no suena en varios navegadores y celulares.
+  const music = new Audio("musica.mp3?v=2");
   music.preload = "auto";
+  const note = document.createElement("p");
+  note.className = "small";
+  note.setAttribute("aria-live", "polite");
+  document.querySelector(".act").insertBefore(note, document.getElementById("result"));
+  music.addEventListener("playing", () => { note.textContent = "♪ Sonando la música de la ruleta"; });
+  music.addEventListener("ended", () => { note.textContent = ""; });
   const playMusic = () => {
-    try { music.currentTime = 0; const p = music.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+    try {
+      music.currentTime = 0;
+      const p = music.play();
+      if (p && p.catch) p.catch(() => { note.textContent = "El navegador no dejó sonar la música: revisa que el teléfono no esté en silencio."; });
+    } catch (e) {}
   };
 
   btn.addEventListener("click", () => {
