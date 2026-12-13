@@ -1,4 +1,4 @@
-﻿<p align="center"><img src="docs/logo.jpg" alt="Logo de Penguin Logistics" width="120"></p>
+<p align="center"><img src="docs/logo.jpg" alt="Logo de Penguin Logistics" width="120"></p>
 
 <h1 align="center">Penguin Logistics</h1>
 <p align="center"><b>Sistema de gestión para farmacias con asistente de voz</b><br>
