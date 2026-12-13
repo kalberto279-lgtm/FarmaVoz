@@ -130,4 +130,4 @@ scripts/          carga de datos demo y generación del informe
 
 **Documentación**
 
-[Informe del segundo avance (PDF)](docs/Informe_FarmaVoz.pdf) · [Manual de usuario](docs/MANUAL_USUARIO.md) · [Arquitectura y decisiones](docs/ARQUITECTURA.md) · [Informe de diseño](docs/INFORME_DISENO.md)
+**[Manual de usuario (PDF)](docs/Manual_Usuario_Penguin_Logistics.pdf)** · [Informe del segundo avance (PDF)](docs/Informe_FarmaVoz.pdf) · [Manual de usuario (texto)](docs/MANUAL_USUARIO.md) · [Arquitectura y decisiones](docs/ARQUITECTURA.md) · [Informe de diseño](docs/INFORME_DISENO.md)
