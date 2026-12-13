@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/logo.jpg" alt="Logo de Penguin Logistics" width="120"></p>
+﻿<p align="center"><img src="docs/logo.jpg" alt="Logo de Penguin Logistics" width="120"></p>
 
 <h1 align="center">Penguin Logistics</h1>
 <p align="center"><b>Sistema de gestión para farmacias con asistente de voz</b><br>
@@ -130,4 +130,4 @@ scripts/          carga de datos demo y generación del informe
 
 **Documentación**
 
-**[Manual de usuario (PDF)](docs/Manual_Usuario_Penguin_Logistics.pdf)** · [Informe del segundo avance (PDF)](docs/Informe_FarmaVoz.pdf) · [Manual de usuario (texto)](docs/MANUAL_USUARIO.md) · [Arquitectura y decisiones](docs/ARQUITECTURA.md) · [Informe de diseño](docs/INFORME_DISENO.md)
+**[Manual de usuario (PDF)](docs/Manual_Usuario_Penguin_Logistics.pdf)** · [Explicación del proyecto (PDF)](docs/Explicacion_Penguin_Logistics.pdf) · [Informe del segundo avance (PDF)](docs/Informe_FarmaVoz.pdf) · [Manual de usuario (texto)](docs/MANUAL_USUARIO.md) · [Arquitectura y decisiones](docs/ARQUITECTURA.md) · [Informe de diseño](docs/INFORME_DISENO.md)
